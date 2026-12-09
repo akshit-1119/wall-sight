@@ -1,0 +1,2928 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WallSight — 3D Home Utility Twin &amp; AR Inspector</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Three.js r128 + OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    /* Custom thin scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Range input styling */
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileBackdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+  <!-- App Shell -->
+  <div class="flex flex-1 min-h-screen">
+
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-slate-900/95 border-r border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <!-- Brand Header -->
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h12a1 1 0 001-1V9.5M9 21v-6h6v6" />
+            </svg>
+          </div>
+          <div>
+            <div class="font-extrabold text-base tracking-tight text-white leading-none">WallSight</div>
+            <div class="text-[11px] text-sky-400 font-medium mt-0.5">3D Utility Twin &amp; AR</div>
+          </div>
+        </div>
+        <button id="btnCloseSidebar" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-3 space-y-1 flex-1 overflow-y-auto">
+        <div class="px-2.5 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Workspace</div>
+        <button data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button data-view="twin3d" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path stroke-linecap="round" stroke-linejoin="round" d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
+          <span>3D Twin Viewer</span>
+        </button>
+        <button data-view="drill" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          <span>Drill-Safe Checker</span>
+        </button>
+        <button data-view="trace" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+          <span>Trace &amp; Edit Wirings</span>
+        </button>
+        <button data-view="ar" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>AR Live View</span>
+        </button>
+
+        <!-- Color Legend -->
+        <div class="pt-4 mt-4 border-t border-slate-800 px-2">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">Utility Color Legend</div>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span><span class="text-slate-300">Electrical Power (230V)</span></div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span><span class="text-slate-300">Lighting &amp; Fan Circuits</span></div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span><span class="text-slate-300">Inverter / UPS Backup</span></div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span><span class="text-slate-300">Data / Fiber / HDMI</span></div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span><span class="text-slate-300">Cold Water Pipeline</span></div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span><span class="text-slate-300">Hot Water (CPVC)</span></div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span><span class="text-slate-300">Drain / Waste Pipe</span></div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span><span class="text-slate-300">AC Drain / Copper</span></div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400/70 border border-amber-300"></span><span class="text-slate-300">±2.5 cm Uncertainty</span></div>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Safety Footer -->
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60">
+        <div class="text-[11px] text-amber-300/90 leading-snug">
+          <span class="font-bold">Safety Note:</span> AR &amp; Digital Twin accuracy is ±2.5 cm. Always confirm with a live detector before drilling.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top App Bar -->
+      <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="btnOpenSidebar" class="lg:hidden p-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="hidden sm:inline px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">Ground Floor</span>
+              <h1 class="text-sm sm:text-base font-semibold text-white truncate">Indiranagar 2BHK — Ground Floor Home</h1>
+            </div>
+            <div class="text-[11px] text-slate-400 hidden sm:block">Independent Ground Floor 3D Twin • 4 Rooms • 8 Walls + 4 Ceilings &amp; Fans • Editable Wirings</div>
+          </div>
+        </div>
+
+        <!-- Global Room & Wall/Ceiling Selectors -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="globalRoomSelect" class="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-medium rounded-xl px-2.5 py-2 focus:outline-none focus:border-sky-500"></select>
+          <select id="globalWallSelect" class="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-medium rounded-xl px-2.5 py-2 max-w-[210px] sm:max-w-[270px] truncate focus:outline-none focus:border-sky-500"></select>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="flex-1 p-3 sm:p-5 overflow-y-auto">
+
+        <!-- =======================================================
+             VIEW 1: DASHBOARD
+        ======================================================== -->
+        <section id="view-dashboard" class="view-section space-y-5 max-w-7xl mx-auto">
+          <!-- Hero Banner -->
+          <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium mb-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                As-Built Pre-Closure Digital Twin Active
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold text-white">Indiranagar 2BHK — Ground Floor Independent Home</h2>
+              <p class="text-sm text-slate-400 mt-1 max-w-2xl">
+                Complete ground floor home utility twin (Living Room, Kitchen, Master Bedroom, Bathroom/Utility) with 8 walls, 4 ceilings, animated ceiling fans, complex power &amp; water pipelines, interactive wiring editor, both-sides photo drill checker, and Full Home AR.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button onclick="window._launchView('twin3d')" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-sky-500/20">
+                Open 3D Home
+              </button>
+              <button onclick="window._launchView('trace')" class="px-4 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-semibold text-sm transition">
+                Edit Wirings
+              </button>
+              <button id="btnExportReport" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition">
+                Export JSON
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div id="dashboardKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+          <!-- Room Cards -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Mapped Rooms &amp; Surfaces</h3>
+              <span class="text-xs text-slate-500">Click any wall or ceiling to inspect, edit, or check drill safety</span>
+            </div>
+            <div id="dashboardRoomGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             VIEW 2: 3D DIGITAL TWIN VIEWER (WITH EDITABLE WIRINGS)
+        ======================================================== -->
+        <section id="view-twin3d" class="view-section hidden h-[calc(100vh-7.5rem)] min-h-[600px] grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- 3D Viewport -->
+          <div class="lg:col-span-8 xl:col-span-9 relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden min-h-[380px]">
+            <div id="threeContainer" class="w-full h-full"></div>
+
+            <!-- Top-Left: Hierarchy Mode Switcher -->
+            <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 bg-slate-900/90 backdrop-blur p-1.5 rounded-xl border border-slate-700/80">
+              <button data-hmode="apartment" class="hmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Full Home</button>
+              <button data-hmode="room" class="hmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Room-Wise</button>
+              <button data-hmode="wall" class="hmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Wall / Ceiling</button>
+            </div>
+
+            <!-- Top-Right: Camera Presets -->
+            <div class="absolute top-3 right-3 z-10 flex items-center gap-1 bg-slate-900/90 backdrop-blur p-1.5 rounded-xl border border-slate-700/80">
+              <button data-cam="iso" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">Iso</button>
+              <button data-cam="top" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">Plan</button>
+              <button data-cam="eye" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">Eye</button>
+            </div>
+
+            <!-- Bottom Overlay: Context Badge & X-Ray Slider -->
+            <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <div id="threeContextBadge" class="px-3 py-1.5 rounded-xl bg-slate-900/90 backdrop-blur border border-slate-700/80 text-xs text-slate-200 font-medium pointer-events-auto">
+                Ground Floor 2BHK Home
+              </div>
+              <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-900/90 backdrop-blur border border-slate-700/80 pointer-events-auto">
+                <span class="text-xs text-slate-300 font-medium">Wall Plaster</span>
+                <input type="range" id="xraySlider" min="5" max="95" value="28" class="w-24 sm:w-32" />
+                <span id="xrayVal" class="text-xs font-mono text-sky-400 w-8">28%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Inspector & Wiring Editor Sidebar -->
+          <div class="lg:col-span-4 xl:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
+            <!-- Layer Toggles -->
+            <div class="p-3.5 border-b border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Utility Layers</h3>
+                <div class="flex items-center gap-2.5">
+                  <label class="inline-flex items-center gap-1 cursor-pointer text-xs text-sky-300 font-medium">
+                    <input type="checkbox" id="toggleCeilings3D" checked class="rounded border-slate-600 bg-slate-800" />
+                    <span>Ceilings</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer text-xs text-amber-300 font-medium">
+                    <input type="checkbox" id="toggleUncertainty3D" checked class="rounded border-slate-600 bg-slate-800" />
+                    <span>±2.5cm</span>
+                  </label>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 cursor-pointer">
+                  <input type="checkbox" class="layer-chk" data-group="electrical" checked />
+                  <span class="text-red-300 font-medium">Electrical</span>
+                </label>
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 cursor-pointer">
+                  <input type="checkbox" class="layer-chk" data-group="plumbing" checked />
+                  <span class="text-blue-300 font-medium">Water / Drain</span>
+                </label>
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 cursor-pointer">
+                  <input type="checkbox" class="layer-chk" data-group="data" checked />
+                  <span class="text-cyan-300 font-medium">Data / Fiber</span>
+                </label>
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 cursor-pointer">
+                  <input type="checkbox" class="layer-chk" data-group="ac" checked />
+                  <span class="text-purple-300 font-medium">AC Lines</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Selected Conduit Inspector + Inline Editor -->
+            <div class="p-3.5 border-b border-slate-800 bg-slate-950/40 max-h-[340px] overflow-y-auto">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Inspector &amp; Quick Edit</h3>
+                <button onclick="window._startNewWiring()" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300">+ New Wiring</button>
+              </div>
+              <div id="conduitInspectorCard">
+                <div class="text-xs text-slate-400">Click any conduit/pipe in the 3D scene or list below to inspect, edit properties, reshape path, or remove it.</div>
+              </div>
+            </div>
+
+            <!-- Conduit List -->
+            <div class="flex-1 flex flex-col min-h-0 p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Visible Wirings &amp; Pipes</span>
+                <span id="conduitCount3D" class="text-xs font-mono text-sky-400">0</span>
+              </div>
+              <div id="conduitList3D" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             VIEW 3: BOTH-SIDES DRILL-SAFE CHECKER (ON ACTUAL PHOTO)
+        ======================================================== -->
+        <section id="view-drill" class="view-section hidden grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-7xl mx-auto">
+          <!-- Left: Interactive Photo / Wall Canvas -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col">
+            <!-- View Mode Switcher & Upload Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button data-dmode="photo" class="dmode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Actual Photo</button>
+                <button data-dmode="chased" class="dmode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Pre-Closure</button>
+                <button data-dmode="schematic" class="dmode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Schematic Map</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnSideFront" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Front / Inside Face</button>
+                <button id="btnSideBack" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Back / Outside Face</button>
+              </div>
+            </div>
+
+            <!-- X-Ray Opacity, Custom Photo Upload, Pin Mode -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400">X-Ray Overlay</span>
+                <input type="range" id="drillXraySlider" min="0" max="100" value="75" class="w-24 sm:w-28" />
+                <span id="drillXrayVal" class="font-mono text-sky-400 w-8">75%</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+                  <input type="checkbox" id="togglePinMode" class="rounded" />
+                  <span>Pin Multiple Holes</span>
+                </label>
+                <button id="btnClearPins" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">Clear Pins</button>
+                <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 font-semibold transition">
+                  Upload Photo
+                  <input type="file" id="drillPhotoUpload" accept="image/*" class="hidden" />
+                </label>
+                <button id="btnClearCustomPhoto" class="hidden px-2 py-1 rounded-lg bg-red-500/15 text-red-300 font-medium">Reset Photo</button>
+              </div>
+            </div>
+
+            <!-- Photo Calibration Bar (Shown when custom photo uploaded) -->
+            <div id="photoCalibBar" class="hidden flex-wrap items-center gap-3 mb-3 px-3 py-2 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-xs">
+              <span class="font-semibold text-indigo-300">Photo Alignment:</span>
+              <label class="flex items-center gap-1.5">Off X <input type="range" id="calOffX" min="-150" max="150" value="0" class="w-20" /></label>
+              <label class="flex items-center gap-1.5">Off Y <input type="range" id="calOffY" min="-150" max="150" value="0" class="w-20" /></label>
+              <label class="flex items-center gap-1.5">Scale <input type="range" id="calScale" min="60" max="150" value="100" class="w-20" /></label>
+            </div>
+
+            <!-- Main Drill Canvas -->
+            <div id="drillCanvasWrap" class="relative w-full h-[380px] sm:h-[460px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden cursor-crosshair">
+              <canvas id="drillCanvas" class="w-full h-full"></canvas>
+              <div id="drillFaceTag" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-[11px] font-semibold text-sky-300 pointer-events-none"></div>
+              <div class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/85 border border-slate-700 text-[11px] text-slate-300 pointer-events-none">
+                Tap/Click anywhere on photo to test drill safety
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Verdict, Drill Depth & Cross-Section -->
+          <div class="lg:col-span-4 space-y-4">
+            <!-- Verdict Card -->
+            <div id="drillVerdictCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Drill-Safe Verdict</div>
+              <div class="text-sm text-slate-300">Tap any location on the actual wall or ceiling photo to evaluate clearance from both sides.</div>
+            </div>
+
+            <!-- Drill Bit Depth Controls -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Drill Bit Depth</span>
+                <span id="drillDepthLabel" class="text-sm font-mono font-bold text-sky-400">5.0 cm</span>
+              </div>
+              <input type="range" id="drillDepthSlider" min="1" max="12" step="0.5" value="5" class="w-full" />
+              <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                <button data-depth="3.5" class="depth-preset px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium">3.5 cm Plug</button>
+                <button data-depth="5" class="depth-preset px-2 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 font-semibold">5.0 cm Anchor</button>
+                <button data-depth="8" class="depth-preset px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium">8.0 cm Bolt</button>
+              </div>
+
+              <!-- Manual Coordinates -->
+              <div class="pt-3 border-t border-slate-800">
+                <div class="text-xs font-semibold text-slate-400 mb-2">Test Exact Coordinates (cm)</div>
+                <div class="grid grid-cols-3 gap-2">
+                  <input type="number" id="drillInputX" placeholder="X cm" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" />
+                  <input type="number" id="drillInputY" placeholder="Y cm" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" />
+                  <button id="btnRunDrillCheck" class="rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition">Test</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cross-Section Depth Diagram -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Wall Cross-Section View</span>
+                <span id="crossSectionThick" class="text-[11px] font-mono text-slate-400">23 cm thick</span>
+              </div>
+              <canvas id="crossSectionCanvas" class="w-full h-36 bg-slate-950 rounded-xl border border-slate-800"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             VIEW 4: CAPTURE, TRACE & INTERACTIVE WIRING EDITOR
+        ======================================================== -->
+        <section id="view-trace" class="view-section hidden grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-7xl mx-auto">
+          <!-- Left Interactive Canvas -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 id="traceModeHeading" class="text-sm font-bold text-white">Trace New Wiring</h2>
+                  <span id="traceEditBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase">Editing Existing</span>
+                </div>
+                <p id="traceHelperText" class="text-xs text-slate-400 mt-0.5">
+                  Click on the wall/ceiling to add waypoints, drag any white node to move it, or click an existing wiring line to edit it.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px]">
+                  <button data-tbg="chased" class="tbg-btn px-2 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950">Pre-Closure</button>
+                  <button data-tbg="photo" class="tbg-btn px-2 py-1 rounded-lg font-semibold text-slate-300">Actual Photo</button>
+                </div>
+                <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                  Upload Photo
+                  <input type="file" id="tracePhotoUpload" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Interactive Editing Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-3 py-2 rounded-xl bg-slate-950/75 border border-slate-800 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-slate-400">Waypoints:</span>
+                <span id="tracePointCount" class="font-mono font-bold text-sky-400">0 pts</span>
+                <span class="text-slate-600">|</span>
+                <button id="btnTraceUndo" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium">Undo Pt</button>
+                <button id="btnTraceDeleteSelectedPt" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-medium disabled:opacity-40" disabled>Delete Selected Pt</button>
+                <button id="btnTraceClear" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium">Clear</button>
+              </div>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input type="checkbox" id="toggleSnapGrid" checked class="rounded" />
+                <span>Snap 5 cm</span>
+              </label>
+            </div>
+
+            <div id="traceCanvasWrap" class="relative w-full h-[400px] sm:h-[480px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden cursor-crosshair">
+              <canvas id="traceCanvas" class="w-full h-full"></canvas>
+              <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-[11px] text-slate-300 pointer-events-none">
+                Drag white handles to move • Click empty space to append point • Click any line to select &amp; edit
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Controls: Wiring Properties + Waypoint Coordinates + Surface List -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col space-y-3.5 overflow-y-auto max-h-[680px]">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Wiring Properties</h3>
+              <button id="btnNewTraceMode" class="text-xs font-semibold text-sky-400 hover:text-sky-300">+ New Wiring</button>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Circuit / Pipe Label</label>
+              <input type="text" id="traceLabelInput" placeholder="e.g. Living AC 20A Conduit" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Utility Type</label>
+              <select id="traceTypeSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="power">Electrical Power (230V AC)</option>
+                <option value="lighting">Lighting &amp; Fan Circuit</option>
+                <option value="inverter">Inverter / UPS Backup</option>
+                <option value="data">Data / Fiber / HDMI</option>
+                <option value="plumbing">Cold Water Pipeline (CPVC)</option>
+                <option value="hotwater">Hot Water Pipeline (CPVC)</option>
+                <option value="drain">Drain / Waste Pipe (PVC)</option>
+                <option value="ac">AC Drain / Copper</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Depth (cm)</label>
+                <input type="number" id="traceDepthInput" step="0.5" min="1" max="20" value="4.0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Diameter (mm)</label>
+                <input type="number" id="traceDiamInput" step="1" min="10" max="100" value="25" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-mono" />
+              </div>
+            </div>
+
+            <!-- Selected Waypoint Fine Coordinate Editor -->
+            <div id="waypointCoordBox" class="hidden p-2.5 rounded-xl bg-slate-950/90 border border-sky-500/30 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-sky-300">Selected Waypoint #<span id="selPtIdx">1</span></span>
+                <span class="text-slate-400">Exact cm</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-1.5 text-xs text-slate-400">
+                  X <input type="number" id="selPtX" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white font-mono text-xs" />
+                </label>
+                <label class="flex items-center gap-1.5 text-xs text-slate-400">
+                  Y <input type="number" id="selPtY" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white font-mono text-xs" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Save / Update / Cancel Buttons -->
+            <div class="flex items-center gap-2">
+              <button id="btnSaveTrace" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-emerald-500/15">
+                Save New Wiring to 3D Twin
+              </button>
+              <button id="btnCancelEdit" class="hidden px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition">
+                Cancel
+              </button>
+            </div>
+
+            <button id="btnUseTracePhotoInDrill" class="w-full py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 font-semibold text-xs transition">
+              Use Uploaded Photo in Drill Checker
+            </button>
+
+            <!-- Mapped Wirings on This Surface (Edit & Remove) -->
+            <div class="pt-3 border-t border-slate-800 flex-1 min-h-0 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Mapped Wirings on Surface</span>
+                <span id="traceExistingCount" class="text-[11px] font-mono text-sky-400">0</span>
+              </div>
+              <div id="traceConduitList" class="space-y-1.5 overflow-y-auto pr-1 flex-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             VIEW 5: AR LIVE VIEW (WALL/CEILING, ROOM, FULL HOME)
+        ======================================================== -->
+        <section id="view-ar" class="view-section hidden h-[calc(100vh-7.5rem)] min-h-[580px] relative bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
+          <!-- Real Camera Video Feed -->
+          <video id="arVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover hidden"></video>
+          <!-- 2D Wall AR Overlay Canvas -->
+          <canvas id="arCanvas2D" class="absolute inset-0 w-full h-full"></canvas>
+          <!-- 3D Room & Full Home AR Container -->
+          <div id="ar3DContainer" class="absolute inset-0 w-full h-full hidden"></div>
+
+          <!-- Top HUD -->
+          <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="flex items-center gap-1 bg-slate-900/90 backdrop-blur p-1 rounded-xl border border-slate-700/80 pointer-events-auto">
+              <button data-armode="wall" class="armode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Wall / Ceiling AR</button>
+              <button data-armode="room" class="armode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Room AR</button>
+              <button data-armode="building" class="armode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Full Home AR</button>
+            </div>
+
+            <div class="flex items-center gap-2 pointer-events-auto">
+              <div id="arMarkerStatus" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold backdrop-blur">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                AprilTag #36h11 Locked (±1.8 cm)
+              </div>
+              <button id="btnToggleCamera" class="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-sky-300 backdrop-blur transition">
+                Enable Live Camera
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom HUD -->
+          <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+              <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 backdrop-blur">
+                <span class="text-xs text-slate-300">Overlay Opacity</span>
+                <input type="range" id="arOpacitySlider" min="15" max="100" value="80" class="w-24" />
+              </div>
+
+              <!-- Full Home AR Filter Controls -->
+              <div id="arBuildingControls" class="hidden flex-wrap items-center gap-2">
+                <select id="arFloorFilter" class="bg-slate-900/90 border border-slate-700 text-slate-100 text-xs font-medium rounded-xl px-3 py-2 backdrop-blur">
+                  <option value="full">Full Ground Floor Home + Roof Tank</option>
+                  <option value="cutaway">Open Roof Cutaway (Walls + Ceiling Wires)</option>
+                  <option value="ceiling">Ceilings, Fans &amp; Lighting Only</option>
+                  <option value="plumbing">Water Pipelines &amp; Tank Supply Only</option>
+                </select>
+                <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 backdrop-blur">
+                  <span class="text-xs text-slate-300">Scale</span>
+                  <input type="range" id="arScaleSlider" min="50" max="160" value="100" class="w-20" />
+                </div>
+              </div>
+            </div>
+
+            <div id="arHintPill" class="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-slate-300 backdrop-blur pointer-events-auto">
+              Tap anywhere on wall to live-check drill safety in AR
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         1. UTILITY TYPES & FULL GROUND FLOOR 2BHK HOME DATASET
+      --------------------------------------------------------- */
+      const UTILITY_META = {
+        power:    { name: 'Electrical Power (230V)', group: 'electrical', hex: '#EF4444', threeColor: 0xef4444, badge: 'bg-red-500/15 text-red-300 border-red-500/40' },
+        lighting: { name: 'Lighting & Fan Circuit',  group: 'electrical', hex: '#FACC15', threeColor: 0xfacc15, badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/40' },
+        inverter: { name: 'Inverter / UPS Backup',   group: 'electrical', hex: '#FB923C', threeColor: 0xfb923c, badge: 'bg-orange-500/15 text-orange-300 border-orange-500/40' },
+        data:     { name: 'Data / Fiber / HDMI',     group: 'data',       hex: '#22D3EE', threeColor: 0x22d3ee, badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40' },
+        plumbing: { name: 'Cold Water Pipeline',     group: 'plumbing',   hex: '#3B82F6', threeColor: 0x3b82f6, badge: 'bg-blue-500/15 text-blue-300 border-blue-500/40' },
+        hotwater: { name: 'Hot Water (CPVC)',        group: 'plumbing',   hex: '#FB7185', threeColor: 0xfb7185, badge: 'bg-rose-500/15 text-rose-300 border-rose-500/40' },
+        drain:    { name: 'Drain / Waste Pipe',      group: 'plumbing',   hex: '#2DD4BF', threeColor: 0x2dd4bf, badge: 'bg-teal-500/15 text-teal-300 border-teal-500/40' },
+        ac:       { name: 'AC Drain / Copper',       group: 'ac',         hex: '#C084FC', threeColor: 0xc084fc, badge: 'bg-purple-500/15 text-purple-300 border-purple-500/40' },
+      };
+
+      const ROOMS = [
+        { id: 'living',   name: 'Living Room',        cx: -200, cz: -140, w: 500, d: 360, color: 0x1e293b },
+        { id: 'kitchen',  name: 'Kitchen',            cx:  250, cz: -140, w: 400, d: 360, color: 0x172554 },
+        { id: 'bedroom',  name: 'Master Bedroom',     cx: -175, cz:  180, w: 550, d: 280, color: 0x1e1b4b },
+        { id: 'bathroom', name: 'Bathroom / Utility', cx:  275, cz:  180, w: 350, d: 280, color: 0x164e63 },
+      ];
+
+      // 8 Walls + 4 Ceilings = 12 Mapped Surfaces with complex electrical, ceiling fans & water pipelines
+      const WALLS = [
+        {
+          id: 'w-liv-north', name: 'Living — TV, MCB & AC Wall', surfaceType: 'wall', roomTheme: 'living',
+          rooms: ['living'], frontLabel: 'Living Room', backLabel: 'Exterior North Verandah',
+          wx: -200, wz: -320, rotY: 0, widthCm: 500, heightCm: 300, thicknessCm: 23,
+          fixtures: [
+            { label: 'Main MCB DB', x: 25, y: 185, w: 32, h: 24, type: 'mcb' },
+            { label: 'Main Switchboard', x: 55, y: 118, w: 26, h: 16, type: 'switchboard' },
+            { label: '65" Smart TV', x: 185, y: 125, w: 145, h: 85, type: 'tv' },
+            { label: 'Media & UPS Box', x: 238, y: 82, w: 34, h: 14, type: 'switchboard' },
+            { label: 'Split AC Unit', x: 355, y: 235, w: 98, h: 30, type: 'ac' },
+            { label: 'Floor Lamp Socket', x: 455, y: 45, w: 16, h: 12, type: 'switchboard' }
+          ],
+          conduits: [
+            { id: 'c1', label: '3-Phase Main Incoming Feeder (4mm²)', type: 'power', depthCm: 4.5, diameterMm: 32, points: [{ x: 41, y: 15 }, { x: 41, y: 197 }] },
+            { id: 'c1b', label: 'MCB to Living Switchboard Bus', type: 'power', depthCm: 4.0, diameterMm: 25, points: [{ x: 41, y: 185 }, { x: 41, y: 126 }, { x: 68, y: 126 }] },
+            { id: 'c1c', label: 'Living Ceiling Fan & Light Riser', type: 'lighting', depthCm: 3.5, diameterMm: 25, points: [{ x: 74, y: 126 }, { x: 74, y: 298 }] },
+            { id: 'c1d', label: 'Inverter UPS Backup Loop (Living)', type: 'inverter', depthCm: 3.8, diameterMm: 20, points: [{ x: 48, y: 197 }, { x: 48, y: 280 }, { x: 255, y: 280 }, { x: 255, y: 89 }] },
+            { id: 'c2', label: 'TV & Soundbar 6A Power Ring', type: 'power', depthCm: 3.5, diameterMm: 20, points: [{ x: 68, y: 126 }, { x: 245, y: 126 }, { x: 245, y: 89 }, { x: 463, y: 89 }, { x: 463, y: 51 }] },
+            { id: 'c3', label: 'Concealed Fiber Optic + Dual HDMI', type: 'data', depthCm: 4.8, diameterMm: 32, points: [{ x: 268, y: 168 }, { x: 268, y: 89 }, { x: 268, y: 32 }, { x: 135, y: 32 }] },
+            { id: 'c4', label: 'Living Split AC 20A Dedicated Circuit', type: 'power', depthCm: 4.2, diameterMm: 25, points: [{ x: 41, y: 208 }, { x: 41, y: 268 }, { x: 404, y: 268 }, { x: 404, y: 250 }] },
+            { id: 'c5', label: 'Living AC Condensate Drain + Copper', type: 'ac', depthCm: 6.5, diameterMm: 32, points: [{ x: 448, y: 240 }, { x: 448, y: 150 }, { x: 492, y: 132 }] }
+          ]
+        },
+        {
+          id: 'w-liv-kit', name: 'Living / Kitchen Shared Wall', surfaceType: 'wall', roomTheme: 'living',
+          rooms: ['living', 'kitchen'], frontLabel: 'Living Room', backLabel: 'Kitchen',
+          wx: 50, wz: -140, rotY: -Math.PI / 2, widthCm: 360, heightCm: 300, thicknessCm: 15,
+          fixtures: [
+            { label: 'Kitchen Archway', x: 18, y: 0, w: 112, h: 215, type: 'door' },
+            { label: 'Dining Wall Sconce', x: 215, y: 195, w: 20, h: 20, type: 'switchboard' },
+            { label: 'Dining Switch & Fan Reg', x: 155, y: 122, w: 22, h: 14, type: 'switchboard' },
+            { label: 'Fridge 16A (Back)', x: 280, y: 58, w: 18, h: 14, type: 'switchboard' },
+            { label: 'Microwave 16A (Back)', x: 235, y: 118, w: 18, h: 14, type: 'switchboard' }
+          ],
+          conduits: [
+            { id: 'c6', label: 'Dining Sconce & Fan Regulator Loop', type: 'lighting', depthCm: 3.5, diameterMm: 20, points: [{ x: 166, y: 298 }, { x: 166, y: 129 }, { x: 225, y: 129 }, { x: 225, y: 205 }] },
+            { id: 'c6b', label: 'Inverter Dining Light Feed', type: 'inverter', depthCm: 3.5, diameterMm: 20, points: [{ x: 174, y: 298 }, { x: 174, y: 205 }, { x: 225, y: 205 }] },
+            { id: 'c7', label: 'Kitchen Fridge 16A (Near Back)', type: 'power', depthCm: 11.2, diameterMm: 25, points: [{ x: 289, y: 298 }, { x: 289, y: 65 }] },
+            { id: 'c7b', label: 'Kitchen Microwave 16A (Near Back)', type: 'power', depthCm: 11.2, diameterMm: 25, points: [{ x: 289, y: 240 }, { x: 244, y: 240 }, { x: 244, y: 125 }] }
+          ]
+        },
+        {
+          id: 'w-kit-north', name: 'Kitchen — Counter, Chimney & Sink Wall', surfaceType: 'wall', roomTheme: 'kitchen',
+          rooms: ['kitchen'], frontLabel: 'Kitchen', backLabel: 'Exterior Utility Garden',
+          wx: 250, wz: -320, rotY: 0, widthCm: 400, heightCm: 300, thicknessCm: 23,
+          fixtures: [
+            { label: 'Chimney Hood', x: 110, y: 175, w: 92, h: 55, type: 'ac' },
+            { label: 'Counter Switches', x: 45, y: 115, w: 26, h: 14, type: 'switchboard' },
+            { label: 'RO Purifier Point', x: 248, y: 165, w: 28, h: 36, type: 'switchboard' },
+            { label: 'SS Kitchen Sink', x: 278, y: 85, w: 68, h: 26, type: 'sink' },
+            { label: 'Exhaust Fan', x: 345, y: 245, w: 32, h: 32, type: 'exhaust' }
+          ],
+          conduits: [
+            { id: 'c8', label: 'Chimney, Hob & Counter 16A Bus', type: 'power', depthCm: 3.8, diameterMm: 25, points: [{ x: 156, y: 298 }, { x: 156, y: 230 }, { x: 156, y: 122 }, { x: 58, y: 122 }] },
+            { id: 'c8b', label: 'RO Purifier & Exhaust Fan Circuit', type: 'lighting', depthCm: 3.5, diameterMm: 20, points: [{ x: 58, y: 122 }, { x: 58, y: 262 }, { x: 361, y: 262 }, { x: 262, y: 262 }, { x: 262, y: 182 }] },
+            { id: 'c9', label: 'Overhead Tank Cold Water Supply (25mm)', type: 'plumbing', depthCm: 5.5, diameterMm: 25, points: [{ x: 392, y: 298 }, { x: 392, y: 102 }, { x: 262, y: 102 }, { x: 262, y: 168 }] },
+            { id: 'c9b', label: 'Sink & Dishwasher Cold Water Drop', type: 'plumbing', depthCm: 5.5, diameterMm: 25, points: [{ x: 312, y: 102 }, { x: 312, y: 52 }, { x: 225, y: 52 }] },
+            { id: 'c10', label: 'Solar / Geyser Hot Water CPVC Line', type: 'hotwater', depthCm: 5.8, diameterMm: 25, points: [{ x: 382, y: 298 }, { x: 382, y: 210 }, { x: 326, y: 210 }, { x: 326, y: 102 }] },
+            { id: 'c11', label: 'Kitchen Sink 50mm PVC Waste Drain', type: 'drain', depthCm: 8.0, diameterMm: 50, points: [{ x: 312, y: 78 }, { x: 312, y: 22 }, { x: 392, y: 12 }] }
+          ]
+        },
+        {
+          id: 'w-liv-bed', name: 'Living / Bedroom Shared Wall', surfaceType: 'wall', roomTheme: 'living',
+          rooms: ['living', 'bedroom'], frontLabel: 'Living Room', backLabel: 'Master Bedroom',
+          wx: -200, wz: 40, rotY: Math.PI, widthCm: 500, heightCm: 300, thicknessCm: 15,
+          fixtures: [
+            { label: 'Bedroom Door', x: 35, y: 0, w: 95, h: 210, type: 'door' },
+            { label: 'Hallway 2-Way Switch', x: 150, y: 120, w: 20, h: 14, type: 'switchboard' },
+            { label: 'Mesh Wi-Fi Niche', x: 320, y: 210, w: 30, h: 18, type: 'switchboard' },
+            { label: 'Bedroom Entry Switch (Back)', x: 150, y: 120, w: 20, h: 14, type: 'switchboard' }
+          ],
+          conduits: [
+            { id: 'c12', label: 'Hallway 2-Way Lighting & Fan Loop', type: 'lighting', depthCm: 3.5, diameterMm: 20, points: [{ x: 160, y: 298 }, { x: 160, y: 127 }, { x: 335, y: 127 }] },
+            { id: 'c13', label: 'Cat6A Mesh Wi-Fi & Study Ethernet', type: 'data', depthCm: 4.0, diameterMm: 20, points: [{ x: 335, y: 298 }, { x: 335, y: 219 }, { x: 465, y: 219 }, { x: 465, y: 85 }] },
+            { id: 'c14', label: 'Bedroom Wardrobe LED + Switch (Back)', type: 'lighting', depthCm: 11.5, diameterMm: 20, points: [{ x: 260, y: 298 }, { x: 260, y: 140 }, { x: 160, y: 140 }] },
+            { id: 'c14b', label: 'Bedroom Inverter Sub-Main (Back)', type: 'inverter', depthCm: 11.2, diameterMm: 20, points: [{ x: 168, y: 298 }, { x: 168, y: 127 }, { x: 420, y: 127 }] }
+          ]
+        },
+        {
+          id: 'w-bed-south', name: 'Master Bedroom — AC & Bedside Wall', surfaceType: 'wall', roomTheme: 'bedroom',
+          rooms: ['bedroom'], frontLabel: 'Master Bedroom', backLabel: 'South Garden Facade',
+          wx: -175, wz: 320, rotY: Math.PI, widthCm: 550, heightCm: 300, thicknessCm: 23,
+          fixtures: [
+            { label: 'Garden Window', x: 30, y: 90, w: 130, h: 130, type: 'window' },
+            { label: 'Split AC Unit', x: 260, y: 235, w: 98, h: 30, type: 'ac' },
+            { label: 'Left Bedside 2-Way', x: 210, y: 75, w: 20, h: 12, type: 'switchboard' },
+            { label: 'Right Bedside 2-Way', x: 410, y: 75, w: 20, h: 12, type: 'switchboard' }
+          ],
+          conduits: [
+            { id: 'c15', label: 'Master AC 20A Dedicated Circuit', type: 'power', depthCm: 4.0, diameterMm: 25, points: [{ x: 525, y: 298 }, { x: 525, y: 266 }, { x: 309, y: 266 }, { x: 309, y: 250 }] },
+            { id: 'c16', label: 'Master AC Condensate Drain Pipe', type: 'ac', depthCm: 6.2, diameterMm: 32, points: [{ x: 352, y: 240 }, { x: 352, y: 185 }, { x: 535, y: 162 }] },
+            { id: 'c17', label: 'Dual Bedside 6A + USB Charging Ring', type: 'power', depthCm: 3.5, diameterMm: 20, points: [{ x: 220, y: 298 }, { x: 220, y: 81 }, { x: 420, y: 81 }, { x: 420, y: 298 }] },
+            { id: 'c17b', label: 'Bedside 2-Way Fan & Reading Lamp Loop', type: 'lighting', depthCm: 3.5, diameterMm: 20, points: [{ x: 228, y: 298 }, { x: 228, y: 145 }, { x: 412, y: 145 }, { x: 412, y: 81 }] },
+            { id: 'c17c', label: 'Master Bedroom UPS Fan & Lamp Line', type: 'inverter', depthCm: 4.2, diameterMm: 20, points: [{ x: 212, y: 298 }, { x: 212, y: 81 }] }
+          ]
+        },
+        {
+          id: 'w-bed-bath', name: 'Bedroom / Bathroom Shared Wall', surfaceType: 'wall', roomTheme: 'bedroom',
+          rooms: ['bedroom', 'bathroom'], frontLabel: 'Master Bedroom', backLabel: 'Bathroom / Utility',
+          wx: 100, wz: 180, rotY: -Math.PI / 2, widthCm: 280, heightCm: 300, thicknessCm: 15,
+          fixtures: [
+            { label: 'Bath Door', x: 25, y: 0, w: 80, h: 205, type: 'door' },
+            { label: 'Geyser & Exhaust Sw', x: 130, y: 130, w: 18, h: 12, type: 'switchboard' },
+            { label: 'Vanity Mirror (Back)', x: 185, y: 138, w: 65, h: 75, type: 'tv' },
+            { label: 'Washbasin (Back)', x: 192, y: 82, w: 50, h: 22, type: 'sink' }
+          ],
+          conduits: [
+            { id: 'c18', label: 'Geyser 16A Switchboard Drop', type: 'power', depthCm: 3.5, diameterMm: 25, points: [{ x: 139, y: 298 }, { x: 139, y: 136 }, { x: 220, y: 136 }] },
+            { id: 'c19', label: 'Vanity Mirror LED & Shaver (Back)', type: 'lighting', depthCm: 11.5, diameterMm: 20, points: [{ x: 218, y: 298 }, { x: 218, y: 215 }, { x: 255, y: 215 }, { x: 255, y: 145 }] },
+            { id: 'c19b', label: 'Washbasin Cold Water Line (Back)', type: 'plumbing', depthCm: 10.5, diameterMm: 25, points: [{ x: 272, y: 65 }, { x: 210, y: 65 }, { x: 210, y: 88 }] },
+            { id: 'c19c', label: 'Washbasin Hot Water Line (Back)', type: 'hotwater', depthCm: 10.5, diameterMm: 25, points: [{ x: 272, y: 78 }, { x: 224, y: 78 }, { x: 224, y: 88 }] }
+          ]
+        },
+        {
+          id: 'w-bath-east', name: 'Bathroom — Wet Plumbing, Shower & Geyser Wall', surfaceType: 'wall', roomTheme: 'bathroom',
+          rooms: ['bathroom'], frontLabel: 'Bathroom / Utility', backLabel: 'Exterior Plumbing Shaft',
+          wx: 450, wz: 180, rotY: -Math.PI / 2, widthCm: 280, heightCm: 300, thicknessCm: 23,
+          fixtures: [
+            { label: '25L Geyser', x: 175, y: 202, w: 46, h: 56, type: 'ac' },
+            { label: 'Concealed Diverter', x: 95, y: 110, w: 28, h: 20, type: 'sink' },
+            { label: 'Rain Shower Head', x: 98, y: 215, w: 22, h: 12, type: 'sink' },
+            { label: 'Bath Exhaust Fan', x: 232, y: 248, w: 28, h: 28, type: 'exhaust' }
+          ],
+          conduits: [
+            { id: 'c20', label: 'Overhead Tank Cold Water Downcomer (32mm)', type: 'plumbing', depthCm: 5.5, diameterMm: 32, points: [{ x: 228, y: 298 }, { x: 228, y: 118 }, { x: 109, y: 118 }, { x: 109, y: 218 }] },
+            { id: 'c20b', label: 'WC Flush & Health Faucet Cold Branch', type: 'plumbing', depthCm: 5.5, diameterMm: 25, points: [{ x: 228, y: 118 }, { x: 228, y: 45 }, { x: 45, y: 45 }] },
+            { id: 'c21', label: 'Geyser Hot Water CPVC Manifold', type: 'hotwater', depthCm: 5.5, diameterMm: 25, points: [{ x: 195, y: 204 }, { x: 195, y: 128 }, { x: 118, y: 128 }, { x: 118, y: 218 }] },
+            { id: 'c21b', label: 'Floor Trap & Shower 75mm Waste Drain', type: 'drain', depthCm: 8.5, diameterMm: 75, points: [{ x: 109, y: 48 }, { x: 109, y: 12 }, { x: 268, y: 12 }] },
+            { id: 'c22', label: 'Geyser 16A Dedicated Power Point', type: 'power', depthCm: 3.8, diameterMm: 25, points: [{ x: 165, y: 298 }, { x: 165, y: 235 }] },
+            { id: 'c22b', label: 'Bathroom Exhaust Fan & Light Line', type: 'lighting', depthCm: 3.5, diameterMm: 20, points: [{ x: 165, y: 285 }, { x: 246, y: 285 }, { x: 246, y: 262 }] }
+          ]
+        },
+        {
+          id: 'w-kit-bath', name: 'Kitchen / Bathroom Utility Wall', surfaceType: 'wall', roomTheme: 'kitchen',
+          rooms: ['kitchen', 'bathroom'], frontLabel: 'Kitchen', backLabel: 'Bathroom / Utility',
+          wx: 275, wz: 40, rotY: Math.PI, widthCm: 350, heightCm: 300, thicknessCm: 15,
+          fixtures: [
+            { label: 'Washing Machine 16A', x: 110, y: 95, w: 22, h: 14, type: 'switchboard' },
+            { label: 'WM Inlet & Drain', x: 140, y: 65, w: 24, h: 18, type: 'sink' }
+          ],
+          conduits: [
+            { id: 'c23', label: 'Washing Machine 16A Line (Back)', type: 'power', depthCm: 11.2, diameterMm: 25, points: [{ x: 121, y: 298 }, { x: 121, y: 102 }] },
+            { id: 'c24', label: 'Utility Cold Water Inlet (25mm)', type: 'plumbing', depthCm: 9.5, diameterMm: 25, points: [{ x: 320, y: 85 }, { x: 148, y: 85 }, { x: 148, y: 68 }] },
+            { id: 'c24b', label: 'Washing Machine 50mm Drain Pipe', type: 'drain', depthCm: 10.5, diameterMm: 50, points: [{ x: 156, y: 65 }, { x: 156, y: 18 }, { x: 330, y: 18 }] }
+          ]
+        },
+
+        /* ---- 4 CEILING SURFACES WITH CEILING FANS & CONCEALED SLAB WIRINGS ---- */
+        {
+          id: 'ceil-living', name: 'Living Room — Ceiling, Fans & Cove Lights', surfaceType: 'ceiling', roomTheme: 'living',
+          rooms: ['living'], frontLabel: 'Room Underside (Gypsum Ceiling)', backLabel: 'Terrace RCC Roof Slab',
+          wx: -200, wz: -140, rotY: 0, widthCm: 500, heightCm: 360, thicknessCm: 15,
+          fixtures: [
+            { label: 'Living Fan #1 (Main)', x: 125, y: 150, w: 60, h: 60, type: 'fan' },
+            { label: 'Dining Fan #2', x: 345, y: 150, w: 60, h: 60, type: 'fan' },
+            { label: 'LED Spot 1', x: 70, y: 290, w: 18, h: 18, type: 'downlight' },
+            { label: 'LED Spot 2', x: 240, y: 290, w: 18, h: 18, type: 'downlight' },
+            { label: 'LED Spot 3', x: 410, y: 290, w: 18, h: 18, type: 'downlight' },
+            { label: 'LED Spot 4', x: 70, y: 60, w: 18, h: 18, type: 'downlight' },
+            { label: 'LED Spot 5', x: 410, y: 60, w: 18, h: 18, type: 'downlight' }
+          ],
+          conduits: [
+            { id: 'cl1', label: 'Main Fan #1 + Fan #2 Conduit Run', type: 'lighting', depthCm: 4.5, diameterMm: 25, points: [{ x: 74, y: 355 }, { x: 155, y: 355 }, { x: 155, y: 180 }, { x: 375, y: 180 }] },
+            { id: 'cl2', label: 'Perimeter Cove & Recessed LED Ring', type: 'lighting', depthCm: 3.5, diameterMm: 20, points: [{ x: 79, y: 355 }, { x: 79, y: 299 }, { x: 419, y: 299 }, { x: 419, y: 69 }, { x: 79, y: 69 }, { x: 79, y: 299 }] },
+            { id: 'cl3', label: 'Inverter UPS Backup to Fans #1 & #2', type: 'inverter', depthCm: 5.0, diameterMm: 20, points: [{ x: 48, y: 355 }, { x: 48, y: 180 }, { x: 375, y: 180 }] },
+            { id: 'cl4', label: 'Ceiling Home-Theatre Speaker & Wi-Fi Drop', type: 'data', depthCm: 4.0, diameterMm: 20, points: [{ x: 268, y: 355 }, { x: 268, y: 180 }, { x: 335, y: 10 }] }
+          ]
+        },
+        {
+          id: 'ceil-kitchen', name: 'Kitchen — Ceiling, Lights & Exhaust Feed', surfaceType: 'ceiling', roomTheme: 'kitchen',
+          rooms: ['kitchen'], frontLabel: 'Kitchen Underside Ceiling', backLabel: 'Terrace RCC Roof Slab',
+          wx: 250, wz: -140, rotY: 0, widthCm: 400, heightCm: 360, thicknessCm: 15,
+          fixtures: [
+            { label: 'Kitchen Fan (Compact)', x: 175, y: 155, w: 50, h: 50, type: 'fan' },
+            { label: 'Task LED 1', x: 85, y: 285, w: 18, h: 18, type: 'downlight' },
+            { label: 'Task LED 2', x: 295, y: 285, w: 18, h: 18, type: 'downlight' },
+            { label: 'Task LED 3', x: 190, y: 75, w: 18, h: 18, type: 'downlight' }
+          ],
+          conduits: [
+            { id: 'ck1', label: 'Kitchen Ceiling Fan & Task LED Loop', type: 'lighting', depthCm: 4.2, diameterMm: 20, points: [{ x: 58, y: 355 }, { x: 94, y: 294 }, { x: 200, y: 180 }, { x: 304, y: 294 }] },
+            { id: 'ck2', label: 'Kitchen Sub-Main 16A Slab Feeder', type: 'power', depthCm: 5.5, diameterMm: 25, points: [{ x: 10, y: 240 }, { x: 156, y: 240 }, { x: 156, y: 355 }] },
+            { id: 'ck3', label: 'Overhead Tank Terrace-to-Kitchen Header', type: 'plumbing', depthCm: 9.5, diameterMm: 32, points: [{ x: 388, y: 10 }, { x: 388, y: 355 }] }
+          ]
+        },
+        {
+          id: 'ceil-bedroom', name: 'Master Bedroom — Ceiling Fan & Cove Lighting', surfaceType: 'ceiling', roomTheme: 'bedroom',
+          rooms: ['bedroom'], frontLabel: 'Bedroom Underside Ceiling', backLabel: 'Terrace RCC Roof Slab',
+          wx: -175, wz: 180, rotY: 0, widthCm: 550, heightCm: 280, thicknessCm: 15,
+          fixtures: [
+            { label: 'Master BLDC Ceiling Fan', x: 245, y: 110, w: 62, h: 62, type: 'fan' },
+            { label: 'Bed LED 1', x: 110, y: 215, w: 18, h: 18, type: 'downlight' },
+            { label: 'Bed LED 2', x: 420, y: 215, w: 18, h: 18, type: 'downlight' },
+            { label: 'Bed LED 3', x: 110, y: 55, w: 18, h: 18, type: 'downlight' },
+            { label: 'Bed LED 4', x: 420, y: 55, w: 18, h: 18, type: 'downlight' }
+          ],
+          conduits: [
+            { id: 'cb1', label: 'Master BLDC Fan 2-Way Regulator Feed', type: 'lighting', depthCm: 4.5, diameterMm: 25, points: [{ x: 160, y: 275 }, { x: 276, y: 141 }, { x: 228, y: 10 }] },
+            { id: 'cb2', label: 'Bedroom Recessed Downlight Ring', type: 'lighting', depthCm: 3.5, diameterMm: 20, points: [{ x: 119, y: 224 }, { x: 429, y: 224 }, { x: 429, y: 64 }, { x: 119, y: 64 }, { x: 119, y: 224 }] },
+            { id: 'cb3', label: 'Inverter UPS Backup to Master Fan', type: 'inverter', depthCm: 5.0, diameterMm: 20, points: [{ x: 168, y: 275 }, { x: 276, y: 141 }] },
+            { id: 'cb4', label: 'Master AC 20A Slab Traverse from MCB', type: 'power', depthCm: 5.5, diameterMm: 25, points: [{ x: 35, y: 275 }, { x: 525, y: 275 }, { x: 525, y: 10 }] }
+          ]
+        },
+        {
+          id: 'ceil-bathroom', name: 'Bathroom — Ceiling Lights & Water Headers', surfaceType: 'ceiling', roomTheme: 'bathroom',
+          rooms: ['bathroom'], frontLabel: 'Bathroom False Ceiling', backLabel: 'Terrace RCC Roof Slab',
+          wx: 275, wz: 180, rotY: 0, widthCm: 350, heightCm: 280, thicknessCm: 15,
+          fixtures: [
+            { label: 'IP65 Shower LED', x: 255, y: 130, w: 18, h: 18, type: 'downlight' },
+            { label: 'Vanity Ceiling LED', x: 95, y: 130, w: 18, h: 18, type: 'downlight' }
+          ],
+          conduits: [
+            { id: 'cba1', label: 'IP65 Wet-Zone Ceiling Light Loop', type: 'lighting', depthCm: 3.5, diameterMm: 20, points: [{ x: 10, y: 139 }, { x: 104, y: 139 }, { x: 264, y: 139 }] },
+            { id: 'cba2', label: 'Roof Tank 32mm Cold Water Main Header', type: 'plumbing', depthCm: 9.0, diameterMm: 32, points: [{ x: 340, y: 275 }, { x: 340, y: 140 }, { x: 175, y: 140 }] },
+            { id: 'cba3', label: 'Solar Roof Heater Hot Water Header', type: 'hotwater', depthCm: 9.0, diameterMm: 25, points: [{ x: 315, y: 275 }, { x: 315, y: 160 }] }
+          ]
+        }
+      ];
+
+      /* ---------------------------------------------------------
+         2. GLOBAL APP STATE
+      --------------------------------------------------------- */
+      const STATE = {
+        activeView: 'dashboard',
+        roomId: 'living',
+        wallId: 'w-liv-north',
+        hierarchyMode: 'apartment', // 'apartment' | 'room' | 'wall'
+        selectedConduitId: null,
+        selectedConduitWallId: null,
+        // Drill Checker
+        drillMode: 'photo', // 'photo' | 'chased' | 'schematic'
+        drillSide: 'front', // 'front' | 'back'
+        drillDepthCm: 5.0,
+        drillTestPt: null, // { x, y } in display-face cm
+        drillPins: [],     // array of { x, y, verdict, side }
+        customPhotos: {},  // key: `${wallId}_${side}` -> { img, offX, offY, scale }
+        // Trace & Edit Studio
+        traceBgMode: 'chased', // 'chased' | 'photo'
+        tracePhotoImg: null,
+        editingConduitId: null,
+        tracePoints: [],
+        selectedPtIndex: -1,
+        draggingPtIndex: -1,
+        // AR Live View
+        arMode: 'wall', // 'wall' | 'room' | 'building'
+        cameraActive: false,
+        cameraStream: null,
+        arTestPt: null,
+        lastDeleted: null
+      };
+
+      const getRoom = (id = STATE.roomId) => ROOMS.find(r => r.id === id) || ROOMS[0];
+      const getWall = (id = STATE.wallId) => WALLS.find(w => w.id === id) || WALLS[0];
+
+      /* ---------------------------------------------------------
+         3. TOAST NOTIFICATIONS (WITH OPTIONAL UNDO)
+      --------------------------------------------------------- */
+      function showToast(message, colorClass = 'bg-sky-400', undoCallback = null) {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-slate-700 shadow-2xl text-xs font-medium text-slate-100';
+        el.innerHTML = `<span class="w-2 h-2 rounded-full ${colorClass} shrink-0"></span><span>${message}</span>`;
+        if (undoCallback) {
+          const btn = document.createElement('button');
+          btn.className = 'ml-2 px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 font-bold';
+          btn.textContent = 'Undo';
+          btn.onclick = () => { undoCallback(); el.remove(); };
+          el.appendChild(btn);
+        }
+        container.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.remove(); }, undoCallback ? 5500 : 3200);
+      }
+
+      /* ---------------------------------------------------------
+         4. NAVIGATION & GLOBAL SELECTORS
+      --------------------------------------------------------- */
+      function populateGlobalSelectors() {
+        const roomSel = document.getElementById('globalRoomSelect');
+        const wallSel = document.getElementById('globalWallSelect');
+
+        roomSel.innerHTML = ROOMS.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+        roomSel.value = STATE.roomId;
+
+        wallSel.innerHTML = WALLS.map(w => {
+          const tag = w.surfaceType === 'ceiling' ? '[Ceiling] ' : '[Wall] ';
+          return `<option value="${w.id}">${tag}${w.name}</option>`;
+        }).join('');
+        wallSel.value = STATE.wallId;
+      }
+
+      function switchView(viewName) {
+        STATE.activeView = viewName;
+        document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+        const target = document.getElementById('view-' + viewName);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          const active = b.dataset.view === viewName;
+          b.className = 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ' +
+            (active ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white border border-transparent');
+        });
+
+        // Close mobile drawer
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobileBackdrop').classList.add('hidden');
+
+        // Trigger view-specific layout updates
+        if (viewName === 'dashboard') {
+          renderDashboard();
+        } else if (viewName === 'twin3d') {
+          setTimeout(() => { resizeThree(); rebuildThreeScene(); }, 30);
+        } else if (viewName === 'drill') {
+          setTimeout(() => { resizeDrillCanvas(); drawDrillView(); }, 30);
+        } else if (viewName === 'trace') {
+          setTimeout(() => { resizeTraceCanvas(); drawTraceCanvas(); }, 30);
+        } else if (viewName === 'ar') {
+          setTimeout(() => { resizeArViews(); updateArModeUI(); }, 30);
+        }
+      }
+      window._launchView = switchView;
+
+      window._jumpToSurface = function (wallId, viewName) {
+        const w = getWall(wallId);
+        STATE.wallId = w.id;
+        STATE.roomId = w.rooms[0];
+        STATE.drillTestPt = null;
+        STATE.drillPins = [];
+        resetTraceEditor(false);
+        populateGlobalSelectors();
+        if (viewName === 'twin3d') STATE.hierarchyMode = 'wall';
+        switchView(viewName);
+      };
+
+      window._jumpToRoom3D = function (roomId) {
+        STATE.roomId = roomId;
+        const firstWall = WALLS.find(w => w.rooms.includes(roomId));
+        if (firstWall) STATE.wallId = firstWall.id;
+        STATE.hierarchyMode = 'room';
+        populateGlobalSelectors();
+        switchView('twin3d');
+      };
+
+      /* ---------------------------------------------------------
+         5. DASHBOARD RENDERER
+      --------------------------------------------------------- */
+      function renderDashboard() {
+        const totalConduits = WALLS.reduce((s, w) => s + w.conduits.length, 0);
+        const wallCount = WALLS.filter(w => w.surfaceType !== 'ceiling').length;
+        const ceilCount = WALLS.filter(w => w.surfaceType === 'ceiling').length;
+        const fanCount = WALLS.reduce((s, w) => s + w.fixtures.filter(f => f.type === 'fan').length, 0);
+
+        const kpis = [
+          { label: 'Mapped Surfaces', val: WALLS.length, sub: `${wallCount} Walls • ${ceilCount} Ceilings`, color: 'text-sky-400' },
+          { label: 'Conduits & Pipes', val: totalConduits, sub: 'Power, Fan, Data & Water', color: 'text-emerald-400' },
+          { label: 'Ceiling Fans Mapped', val: fanCount, sub: 'Animated 3D + Regulator Loops', color: 'text-amber-400' },
+          { label: 'Home Structure', val: 'Ground', sub: 'Single-Level + Roof Tank', color: 'text-purple-400' },
+        ];
+
+        document.getElementById('dashboardKpis').innerHTML = kpis.map(k => `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs font-medium text-slate-400">${k.label}</div>
+            <div class="text-2xl sm:text-3xl font-extrabold mt-1 ${k.color}">${k.val}</div>
+            <div class="text-[11px] text-slate-500 mt-1">${k.sub}</div>
+          </div>
+        `).join('');
+
+        document.getElementById('dashboardRoomGrid').innerHTML = ROOMS.map(r => {
+          const rWalls = WALLS.filter(w => w.rooms.includes(r.id));
+          const rCondCount = rWalls.reduce((s, w) => s + w.conduits.length, 0);
+          return `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-base font-bold text-white">${r.name}</h4>
+                  <div class="text-xs text-slate-400">${(r.w / 100).toFixed(1)}m × ${(r.d / 100).toFixed(1)}m • ${rWalls.length} Surfaces • ${rCondCount} Utilities</div>
+                </div>
+                <button onclick="window._jumpToRoom3D('${r.id}')" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-semibold transition">
+                  3D Room
+                </button>
+              </div>
+              <div class="space-y-1.5">
+                ${rWalls.map(w => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/90 hover:border-slate-700 transition">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        ${w.surfaceType === 'ceiling' ? '<span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[9px] font-bold uppercase shrink-0">Ceiling</span>' : ''}
+                        <div class="text-xs font-semibold text-slate-200 truncate">${w.name}</div>
+                      </div>
+                      <div class="text-[11px] text-slate-400">${w.thicknessCm} cm thick • ${w.conduits.length} conduits • ${w.frontLabel} ↔ ${w.backLabel}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button onclick="window._jumpToSurface('${w.id}','drill')" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[11px] font-semibold">Drill</button>
+                      <button onclick="window._jumpToSurface('${w.id}','trace')" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-[11px] font-semibold">Edit</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ---------------------------------------------------------
+         6. SHARED WIRING CRUD (EDIT, UPDATE, DELETE WITH UNDO)
+      --------------------------------------------------------- */
+      function deleteConduit(wallId, conduitId) {
+        const wall = getWall(wallId);
+        if (!wall) return;
+        const idx = wall.conduits.findIndex(c => c.id === conduitId);
+        if (idx === -1) return;
+        const removed = wall.conduits.splice(idx, 1)[0];
+
+        if (STATE.selectedConduitId === conduitId) {
+          STATE.selectedConduitId = null;
+          STATE.selectedConduitWallId = null;
+          renderInspectorEmpty();
+        }
+        if (STATE.editingConduitId === conduitId) {
+          resetTraceEditor(false);
+        }
+
+        syncAllViews();
+        showToast(`Removed "${removed.label}"`, 'bg-red-400', () => {
+          wall.conduits.splice(idx, 0, removed);
+          syncAllViews();
+          showToast(`Restored "${removed.label}"`, 'bg-emerald-400');
+        });
+      }
+      window._deleteConduit = deleteConduit;
+
+      function updateConduitProps(wallId, conduitId, updates) {
+        const wall = getWall(wallId);
+        if (!wall) return;
+        const cond = wall.conduits.find(c => c.id === conduitId);
+        if (!cond) return;
+        if (updates.label !== undefined) cond.label = updates.label.trim() || cond.label;
+        if (updates.type !== undefined && UTILITY_META[updates.type]) cond.type = updates.type;
+        if (updates.depthCm !== undefined && !isNaN(updates.depthCm)) {
+          cond.depthCm = Math.max(1, Math.min(wall.thicknessCm - 1, parseFloat(updates.depthCm)));
+        }
+        if (updates.diameterMm !== undefined && !isNaN(updates.diameterMm)) {
+          cond.diameterMm = Math.max(10, Math.min(100, parseInt(updates.diameterMm, 10)));
+        }
+        syncAllViews();
+        if (STATE.selectedConduitId === conduitId) selectConduit3D(conduitId, wallId, false);
+        showToast(`Updated "${cond.label}"`, 'bg-emerald-400');
+      }
+
+      function syncAllViews() {
+        rebuildThreeScene();
+        if (STATE.activeView === 'drill') drawDrillView();
+        if (STATE.activeView === 'trace') drawTraceCanvas();
+        if (STATE.activeView === 'dashboard') renderDashboard();
+        if (STATE.activeView === 'ar' && STATE.arMode !== 'wall') buildAr3DContent();
+      }
+
+      window._editConduitOnCanvas = function (wallId, conduitId) {
+        const wall = getWall(wallId);
+        if (!wall) return;
+        const cond = wall.conduits.find(c => c.id === conduitId);
+        if (!cond) return;
+        STATE.wallId = wall.id;
+        STATE.roomId = wall.rooms[0];
+        populateGlobalSelectors();
+        loadConduitIntoTraceEditor(cond);
+        switchView('trace');
+        showToast(`Editing "${cond.label}" — drag waypoints to reshape`, 'bg-amber-400');
+      };
+
+      window._startNewWiring = function () {
+        resetTraceEditor(false);
+        switchView('trace');
+        showToast('Click on the wall or ceiling to trace a new wiring', 'bg-sky-400');
+      };
+
+      /* ---------------------------------------------------------
+         7. THREE.JS 3D DIGITAL TWIN VIEWER
+      --------------------------------------------------------- */
+      let scene, camera, renderer, controls, worldGroup, raycaster, pointer;
+      let wallMaterials = [];
+      let clickableMeshes = [];
+      let ceilingFans3D = [];
+      let arFans3D = [];
+      const layerState = { electrical: true, plumbing: true, data: true, ac: true, uncertainty: true, ceilings: true };
+
+      function makeTextSprite(text, bg = '#0F172A', fg = '#E2E8F0') {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 96;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(8, 8, 496, 80, 18);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.font = 'bold 30px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 256, 48);
+        const tex = new THREE.CanvasTexture(c);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+        sp.scale.set(2.1, 0.4, 1);
+        return sp;
+      }
+
+      function createCeilingFanMesh(fanArray) {
+        const fanGroup = new THREE.Group();
+        const rodMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 });
+        const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 12), rodMat);
+        canopy.position.y = -0.03;
+        fanGroup.add(canopy);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.34, 8), rodMat);
+        rod.position.y = -0.20;
+        fanGroup.add(rod);
+
+        const rotor = new THREE.Group();
+        rotor.position.y = -0.37;
+        const hub = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 0.07, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.3, roughness: 0.4 })
+        );
+        rotor.add(hub);
+
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.2 });
+        for (let b = 0; b < 3; b++) {
+          const bPivot = new THREE.Group();
+          bPivot.rotation.y = (b * Math.PI * 2) / 3;
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.015, 0.11), bladeMat);
+          blade.position.set(0.32, 0, 0);
+          bPivot.add(blade);
+          rotor.add(bPivot);
+        }
+        fanGroup.add(rotor);
+        if (fanArray) fanArray.push(rotor);
+        return fanGroup;
+      }
+
+      function initThree() {
+        const container = document.getElementById('threeContainer');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020617);
+
+        camera = new THREE.PerspectiveCamera(45, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 100);
+        camera.position.set(8.5, 7.2, 9.5);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(container.clientWidth || 640, container.clientHeight || 420);
+        container.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.target.set(0, 1.4, 0);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+        const dir1 = new THREE.DirectionalLight(0xe0f2fe, 0.9);
+        dir1.position.set(8, 14, 10);
+        scene.add(dir1);
+        const dir2 = new THREE.DirectionalLight(0xc7d2fe, 0.45);
+        dir2.position.set(-10, 8, -8);
+        scene.add(dir2);
+
+        const grid = new THREE.GridHelper(16, 32, 0x1e293b, 0x0f172a);
+        grid.position.y = -0.09;
+        scene.add(grid);
+
+        worldGroup = new THREE.Group();
+        scene.add(worldGroup);
+
+        raycaster = new THREE.Raycaster();
+        pointer = new THREE.Vector2();
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects(clickableMeshes, false);
+          if (hits.length > 0) {
+            const { conduitId, wallId } = hits[0].object.userData;
+            selectConduit3D(conduitId, wallId);
+          }
+        });
+
+        rebuildThreeScene();
+        animateThree();
+      }
+
+      function resizeThree() {
+        const container = document.getElementById('threeContainer');
+        if (!renderer || !camera || !container || container.clientWidth === 0) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      }
+
+      function buildWallMeshGroup(wall, opacity, fanArray = ceilingFans3D) {
+        const g = new THREE.Group();
+        const isCeil = wall.surfaceType === 'ceiling';
+        const W = wall.widthCm / 100, H = wall.heightCm / 100, T = wall.thicknessCm / 100;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: isCeil ? 0x94a3b8 : 0xcbd5e1,
+          transparent: true,
+          opacity: isCeil ? Math.min(0.42, opacity * 0.78) : opacity,
+          roughness: 0.85,
+          depthWrite: !isCeil && opacity > 0.85
+        });
+        wallMaterials.push(mat);
+
+        if (isCeil) {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), mat);
+          box.position.set(0, T / 2, 0);
+          g.add(box);
+          const edges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(W, T, H)),
+            new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.4 })
+          );
+          edges.position.copy(box.position);
+          g.add(edges);
+
+          wall.fixtures.forEach(fx => {
+            const cx = -W / 2 + (fx.x + fx.w / 2) / 100;
+            const cz = H / 2 - (fx.y + fx.h / 2) / 100;
+            if (fx.type === 'fan') {
+              const fan = createCeilingFanMesh(fanArray);
+              fan.position.set(cx, 0, cz);
+              g.add(fan);
+            } else if (fx.type === 'downlight') {
+              const led = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfef08a, emissiveIntensity: 0.85 })
+              );
+              led.position.set(cx, -0.01, cz);
+              g.add(led);
+            }
+          });
+
+          wall.conduits.forEach(cond => {
+            const meta = UTILITY_META[cond.type];
+            if (!meta || !layerState[meta.group]) return;
+            const isSel = cond.id === STATE.selectedConduitId;
+            const yLocal = cond.depthCm / 100;
+            const radius = Math.max((cond.diameterMm / 1000) / 2, 0.012);
+            const pts = cond.points.map(p => new THREE.Vector3(-W / 2 + p.x / 100, yLocal, H / 2 - p.y / 100));
+            addConduitMeshesToGroup(g, cond, wall, meta, isSel, radius, pts);
+          });
+          return g;
+        }
+
+        // Standard Vertical Wall
+        const box = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), mat);
+        box.position.set(0, H / 2, 0);
+        g.add(box);
+        const edges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, T)),
+          new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 })
+        );
+        edges.position.copy(box.position);
+        g.add(edges);
+
+        // Fixtures on front face
+        wall.fixtures.forEach(fx => {
+          const fw = fx.w / 100, fh = fx.h / 100;
+          const cx = -W / 2 + (fx.x + fx.w / 2) / 100;
+          const cy = (fx.y + fx.h / 2) / 100;
+          const colorMap = { tv: 0x0f172a, ac: 0xf1f5f9, mcb: 0xef4444, door: 0x78350f, window: 0x38bdf8, sink: 0x94a3b8, exhaust: 0x475569, switchboard: 0xe2e8f0 };
+          const fxMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(fw, fh, 0.04),
+            new THREE.MeshStandardMaterial({ color: colorMap[fx.type] || 0x94a3b8, roughness: 0.6 })
+          );
+          fxMesh.position.set(cx, cy, T / 2 + 0.02);
+          g.add(fxMesh);
+        });
+
+        // Embedded conduits
+        wall.conduits.forEach(cond => {
+          const meta = UTILITY_META[cond.type];
+          if (!meta || !layerState[meta.group]) return;
+          const isSel = cond.id === STATE.selectedConduitId;
+          const zLocal = (T / 2) - (cond.depthCm / 100);
+          const radius = Math.max((cond.diameterMm / 1000) / 2, 0.012);
+          const pts = cond.points.map(p => new THREE.Vector3(-W / 2 + p.x / 100, p.y / 100, zLocal));
+          addConduitMeshesToGroup(g, cond, wall, meta, isSel, radius, pts);
+        });
+
+        return g;
+      }
+
+      function addConduitMeshesToGroup(g, cond, wall, meta, isSel, radius, pts) {
+        const cMat = new THREE.MeshStandardMaterial({
+          color: isSel ? 0xffffff : meta.threeColor,
+          emissive: isSel ? 0xfacc15 : meta.threeColor,
+          emissiveIntensity: isSel ? 0.8 : 0.35
+        });
+        const uMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.14, depthWrite: false });
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p1 = pts[i], p2 = pts[i + 1];
+          const dist = p1.distanceTo(p2);
+          if (dist < 0.001) continue;
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, dist, 10), cMat);
+          cyl.position.copy(p1).add(p2).multiplyScalar(0.5);
+          cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+          cyl.userData = { conduitId: cond.id, wallId: wall.id };
+          g.add(cyl);
+          clickableMeshes.push(cyl);
+
+          // Elbow sphere at joint
+          const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.15, 8, 8), cMat);
+          joint.position.copy(p1);
+          joint.userData = { conduitId: cond.id, wallId: wall.id };
+          g.add(joint);
+          clickableMeshes.push(joint);
+
+          if (layerState.uncertainty) {
+            const uCyl = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.025, radius + 0.025, dist, 10), uMat);
+            uCyl.position.copy(cyl.position);
+            uCyl.quaternion.copy(cyl.quaternion);
+            g.add(uCyl);
+          }
+        }
+      }
+
+      function rebuildThreeScene() {
+        if (!worldGroup) return;
+        while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+        wallMaterials = [];
+        clickableMeshes = [];
+        ceilingFans3D = [];
+
+        const opacity = parseInt(document.getElementById('xraySlider').value, 10) / 100;
+        const badge = document.getElementById('threeContextBadge');
+
+        document.querySelectorAll('.hmode-btn').forEach(b => {
+          const act = b.dataset.hmode === STATE.hierarchyMode;
+          b.className = 'hmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+            (act ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white');
+        });
+
+        let visibleWalls = [];
+
+        if (STATE.hierarchyMode === 'apartment') {
+          visibleWalls = WALLS.filter(w => layerState.ceilings || w.surfaceType !== 'ceiling');
+          badge.textContent = 'Ground Floor 2BHK Home • 4 Rooms • 8 Walls + 4 Ceilings & Fans';
+
+          ROOMS.forEach(r => {
+            const floor = new THREE.Mesh(
+              new THREE.BoxGeometry(r.w / 100, 0.08, r.d / 100),
+              new THREE.MeshStandardMaterial({ color: r.color, roughness: 0.9 })
+            );
+            floor.position.set(r.cx / 100, -0.04, r.cz / 100);
+            worldGroup.add(floor);
+
+            const sp = makeTextSprite(r.name);
+            sp.position.set(r.cx / 100, 0.25, r.cz / 100);
+            worldGroup.add(sp);
+          });
+
+          visibleWalls.forEach(w => {
+            const wg = buildWallMeshGroup(w, opacity, ceilingFans3D);
+            wg.position.set(w.wx / 100, w.surfaceType === 'ceiling' ? 3.0 : 0, w.wz / 100);
+            wg.rotation.y = w.rotY;
+            worldGroup.add(wg);
+          });
+        } else if (STATE.hierarchyMode === 'room') {
+          const room = getRoom();
+          visibleWalls = WALLS.filter(w => w.rooms.includes(room.id) && (layerState.ceilings || w.surfaceType !== 'ceiling'));
+          badge.textContent = `Room-Wise: ${room.name} • ${visibleWalls.length} Surfaces (Walls + Ceiling)`;
+
+          const floor = new THREE.Mesh(
+            new THREE.BoxGeometry(room.w / 100, 0.08, room.d / 100),
+            new THREE.MeshStandardMaterial({ color: room.color, roughness: 0.9 })
+          );
+          floor.position.set(0, -0.04, 0);
+          worldGroup.add(floor);
+
+          visibleWalls.forEach(w => {
+            const wg = buildWallMeshGroup(w, opacity, ceilingFans3D);
+            wg.position.set((w.wx - room.cx) / 100, w.surfaceType === 'ceiling' ? 3.0 : 0, (w.wz - room.cz) / 100);
+            wg.rotation.y = w.rotY;
+            worldGroup.add(wg);
+          });
+        } else {
+          const wall = getWall();
+          visibleWalls = [wall];
+          badge.textContent = `${wall.surfaceType === 'ceiling' ? 'Ceiling' : 'Wall'}-Wise: ${wall.name} (${wall.thicknessCm} cm thick)`;
+
+          const wg = buildWallMeshGroup(wall, opacity, ceilingFans3D);
+          if (wall.surfaceType === 'ceiling') wg.position.y = 1.6;
+          worldGroup.add(wg);
+
+          if (wall.surfaceType === 'ceiling') {
+            const underSp = makeTextSprite('UNDERSIDE: ' + wall.frontLabel, '#0F172A', '#38BDF8');
+            underSp.position.set(0, 0.85, 0);
+            worldGroup.add(underSp);
+            const topSp = makeTextSprite('TOP SLAB: ' + wall.backLabel, '#0F172A', '#A855F7');
+            topSp.position.set(0, 2.35, 0);
+            worldGroup.add(topSp);
+          } else {
+            const frontSp = makeTextSprite('FRONT: ' + wall.frontLabel, '#0F172A', '#38BDF8');
+            frontSp.position.set(0, 0.35, (wall.thicknessCm / 200) + 0.45);
+            worldGroup.add(frontSp);
+            const backSp = makeTextSprite('BACK: ' + wall.backLabel, '#0F172A', '#A855F7');
+            backSp.position.set(0, 0.35, -(wall.thicknessCm / 200) - 0.45);
+            worldGroup.add(backSp);
+          }
+        }
+
+        renderConduitList3D(visibleWalls);
+      }
+
+      function setCameraPreset(preset) {
+        if (!camera || !controls) return;
+        const dist = STATE.hierarchyMode === 'apartment' ? 9.5 : 5.6;
+        if (preset === 'iso') {
+          camera.position.set(dist * 0.85, dist * 0.72, dist * 0.95);
+          controls.target.set(0, 1.4, 0);
+        } else if (preset === 'top') {
+          camera.position.set(0, dist * 1.45, 0.01);
+          controls.target.set(0, 0, 0);
+        } else if (preset === 'eye') {
+          camera.position.set(0, 1.65, dist * 0.8);
+          controls.target.set(0, 1.55, 0);
+        }
+        controls.update();
+      }
+
+      function renderInspectorEmpty() {
+        const card = document.getElementById('conduitInspectorCard');
+        if (card) {
+          card.innerHTML = '<div class="text-xs text-slate-400">Click any conduit/pipe in the 3D scene or list below to inspect, edit properties, reshape path, or remove it.</div>';
+        }
+      }
+
+      function selectConduit3D(conduitId, wallId, shouldRebuild = true) {
+        STATE.selectedConduitId = conduitId;
+        STATE.selectedConduitWallId = wallId;
+        const wall = getWall(wallId);
+        const cond = wall ? wall.conduits.find(c => c.id === conduitId) : null;
+        const card = document.getElementById('conduitInspectorCard');
+
+        if (cond && wall && card) {
+          const meta = UTILITY_META[cond.type];
+          const depthBack = Math.max(0.5, wall.thicknessCm - cond.depthCm).toFixed(1);
+          const typeOptions = Object.keys(UTILITY_META).map(k =>
+            `<option value="${k}" ${k === cond.type ? 'selected' : ''}>${UTILITY_META[k].name}</option>`
+          ).join('');
+
+          card.innerHTML = `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badge}">${meta.name}</span>
+                <span class="text-[10px] text-slate-400 font-mono">${cond.points.length} pts</span>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">Wiring Label</label>
+                <input id="inspEditLabel" type="text" value="${cond.label.replace(/"/g, '&quot;')}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-0.5">Utility Type</label>
+                <select id="inspEditType" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">${typeOptions}</select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-0.5">Depth (${wall.surfaceType === 'ceiling' ? 'Under' : 'Front'} cm)</label>
+                  <input id="inspEditDepth" type="number" step="0.5" min="1" max="${wall.thicknessCm - 1}" value="${cond.depthCm}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-sky-400" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-0.5">Diameter (mm)</label>
+                  <input id="inspEditDiam" type="number" step="1" min="10" max="100" value="${cond.diameterMm}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-200" />
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-400 flex items-center justify-between bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-slate-800">
+                <span>Back Depth (${wall.backLabel})</span>
+                <span class="font-mono font-bold text-purple-400">${depthBack} cm</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 pt-1">
+                <button id="btnInspSaveProps" class="py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">Save Edits</button>
+                <button onclick="window._editConduitOnCanvas('${wall.id}','${cond.id}')" class="py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-semibold text-xs transition">Edit Path 2D</button>
+              </div>
+              <button onclick="window._deleteConduit('${wall.id}','${cond.id}')" class="w-full py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-semibold transition">
+                Remove This Wiring / Pipe
+              </button>
+            </div>
+          `;
+
+          document.getElementById('btnInspSaveProps').addEventListener('click', () => {
+            updateConduitProps(wall.id, cond.id, {
+              label: document.getElementById('inspEditLabel').value,
+              type: document.getElementById('inspEditType').value,
+              depthCm: document.getElementById('inspEditDepth').value,
+              diameterMm: document.getElementById('inspEditDiam').value
+            });
+          });
+        }
+        if (shouldRebuild) rebuildThreeScene();
+      }
+      window._selectConduit = selectConduit3D;
+
+      function renderConduitList3D(visibleWalls) {
+        const listEl = document.getElementById('conduitList3D');
+        const items = [];
+        visibleWalls.forEach(w => {
+          w.conduits.forEach(c => {
+            const meta = UTILITY_META[c.type];
+            if (meta && layerState[meta.group]) items.push({ wall: w, cond: c, meta });
+          });
+        });
+        document.getElementById('conduitCount3D').textContent = items.length;
+        listEl.innerHTML = items.map(({ wall, cond, meta }) => {
+          const active = cond.id === STATE.selectedConduitId;
+          return `
+            <div class="flex items-center gap-1 p-2 rounded-xl border transition ${active ? 'bg-sky-500/15 border-sky-500/60' : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'}">
+              <button onclick="window._selectConduit('${cond.id}','${wall.id}')" class="flex-1 text-left min-w-0">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.hex}"></span>
+                    <span class="text-xs font-semibold text-slate-100 truncate">${cond.label}</span>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-400 shrink-0">${cond.depthCm}cm</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-0.5 truncate">${wall.name}</div>
+              </button>
+              <button onclick="window._editConduitOnCanvas('${wall.id}','${cond.id}')" title="Edit path" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-amber-500/15 transition shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </button>
+              <button onclick="window._deleteConduit('${wall.id}','${cond.id}')" title="Remove wiring" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/15 transition shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function animateThree() {
+        requestAnimationFrame(animateThree);
+        if (STATE.activeView === 'twin3d' && controls && renderer && scene && camera) {
+          ceilingFans3D.forEach(rotor => { rotor.rotation.y += 0.08; });
+          controls.update();
+          renderer.render(scene, camera);
+        }
+      }
+
+      /* ---------------------------------------------------------
+         8. SHARED 2D GEOMETRY & PHOTO RENDERERS
+      --------------------------------------------------------- */
+      function getWallTransform(canvas, wall, pad = 28) {
+        const dpr = window.devicePixelRatio || 1;
+        const cw = canvas.width / dpr;
+        const ch = canvas.height / dpr;
+        const scale = Math.min((cw - pad * 2) / wall.widthCm, (ch - pad * 2) / wall.heightCm);
+        const drawW = wall.widthCm * scale;
+        const drawH = wall.heightCm * scale;
+        const offX = (cw - drawW) / 2;
+        const offY = (ch - drawH) / 2;
+        return {
+          cw, ch, scale, drawW, drawH, offX, offY,
+          toCX: (xCm) => offX + xCm * scale,
+          toCY: (yCm) => offY + drawH - yCm * scale,
+          toWallX: (cx) => (cx - offX) / scale,
+          toWallY: (cy) => (offY + drawH - cy) / scale
+        };
+      }
+
+      function distToSeg(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      }
+
+      function drawFinishedCeilingPhoto(ctx, tf, wall, isBack) {
+        const grad = ctx.createLinearGradient(tf.offX, tf.offY, tf.offX + tf.drawW, tf.offY + tf.drawH);
+        if (isBack) {
+          grad.addColorStop(0, '#94A3B8'); grad.addColorStop(0.5, '#8695A8'); grad.addColorStop(1, '#64748B');
+        } else {
+          grad.addColorStop(0, '#F4F1EA'); grad.addColorStop(0.5, '#EAE5DB'); grad.addColorStop(1, '#DCD6C8');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(tf.offX, tf.offY, tf.drawW, tf.drawH);
+
+        if (!isBack) {
+          const m = Math.max(14, 24 * tf.scale);
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(tf.offX + m, tf.offY + m, tf.drawW - m * 2, tf.drawH - m * 2);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(tf.offX + m - 2, tf.offY + m - 2, tf.drawW - m * 2 + 4, tf.drawH - m * 2 + 4);
+        }
+
+        wall.fixtures.forEach(fx => {
+          const fxX = isBack ? (wall.widthCm - fx.x - fx.w) : fx.x;
+          const cx = tf.toCX(fxX + fx.w / 2), cy = tf.toCY(fx.y + fx.h / 2);
+          const rad = (fx.w / 2) * tf.scale;
+
+          if (fx.type === 'fan') {
+            ctx.save();
+            ctx.translate(cx, cy);
+            for (let b = 0; b < 3; b++) {
+              ctx.save();
+              ctx.rotate((b * Math.PI * 2) / 3 + 0.35);
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+              ctx.fillRect(4, -rad * 0.14 + 3, rad * 0.92, rad * 0.28);
+              ctx.fillStyle = '#F8FAFC';
+              ctx.strokeStyle = '#94A3B8';
+              ctx.lineWidth = 1;
+              ctx.fillRect(4, -rad * 0.14, rad * 0.92, rad * 0.28);
+              ctx.strokeRect(4, -rad * 0.14, rad * 0.92, rad * 0.28);
+              ctx.restore();
+            }
+            ctx.beginPath(); ctx.arc(0, 0, Math.max(8, rad * 0.24), 0, Math.PI * 2);
+            ctx.fillStyle = '#E2E8F0'; ctx.fill();
+            ctx.strokeStyle = '#64748B'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = '#1E293B';
+            ctx.font = 'bold 9px Inter, sans-serif';
+            ctx.fillText(fx.label, cx - rad * 0.7, cy + rad + 10);
+          } else if (fx.type === 'downlight') {
+            const lr = Math.max(5, rad);
+            const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, lr * 2.2);
+            g.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+            g.addColorStop(0.5, 'rgba(254, 240, 138, 0.35)');
+            g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(cx, cy, lr * 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx, cy, lr * 0.65, 0, Math.PI * 2);
+            ctx.fillStyle = '#FEF9C3'; ctx.fill();
+            ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1; ctx.stroke();
+          }
+        });
+        drawAprilTag(ctx, tf);
+      }
+
+      function drawFinishedWallPhoto(ctx, tf, wall, isBack) {
+        if (wall.surfaceType === 'ceiling') {
+          drawFinishedCeilingPhoto(ctx, tf, wall, isBack);
+          return;
+        }
+        const grad = ctx.createLinearGradient(tf.offX, tf.offY, tf.offX, tf.offY + tf.drawH);
+        if (isBack) {
+          grad.addColorStop(0, '#CBD5E1'); grad.addColorStop(0.55, '#B8C4D4'); grad.addColorStop(1, '#94A3B8');
+        } else if (wall.roomTheme === 'bathroom') {
+          grad.addColorStop(0, '#E2E8F0'); grad.addColorStop(0.5, '#CBD5E1'); grad.addColorStop(1, '#B6C3D3');
+        } else if (wall.roomTheme === 'bedroom') {
+          grad.addColorStop(0, '#E2E6E1'); grad.addColorStop(0.5, '#D4DBD3'); grad.addColorStop(1, '#C1C9C0');
+        } else {
+          grad.addColorStop(0, '#EAE5DC'); grad.addColorStop(0.5, '#DDD6C9'); grad.addColorStop(1, '#C8C0B2');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(tf.offX, tf.offY, tf.drawW, tf.drawH);
+
+        if (!isBack && wall.roomTheme === 'bathroom') {
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+          ctx.lineWidth = 1;
+          const ts = Math.max(14, 30 * tf.scale);
+          for (let x = tf.offX; x < tf.offX + tf.drawW; x += ts) {
+            ctx.beginPath(); ctx.moveTo(x, tf.offY); ctx.lineTo(x, tf.offY + tf.drawH); ctx.stroke();
+          }
+          for (let y = tf.offY; y < tf.offY + tf.drawH; y += ts * 0.65) {
+            ctx.beginPath(); ctx.moveTo(tf.offX, y); ctx.lineTo(tf.offX + tf.drawW, y); ctx.stroke();
+          }
+        } else if (!isBack && wall.roomTheme === 'kitchen') {
+          const yTop = tf.toCY(155), yBot = tf.toCY(85);
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.65)';
+          ctx.fillRect(tf.offX, yTop, tf.drawW, yBot - yTop);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          const ts = Math.max(10, 20 * tf.scale);
+          for (let x = tf.offX; x < tf.offX + tf.drawW; x += ts) {
+            ctx.beginPath(); ctx.moveTo(x, yTop); ctx.lineTo(x, yBot); ctx.stroke();
+          }
+          ctx.fillStyle = '#1E293B';
+          ctx.fillRect(tf.offX, yBot, tf.drawW, Math.max(5, 6 * tf.scale));
+        }
+
+        // Baseboard skirting
+        const skirtH = Math.max(6, 10 * tf.scale);
+        ctx.fillStyle = '#78716C';
+        ctx.fillRect(tf.offX, tf.offY + tf.drawH - skirtH, tf.drawW, skirtH);
+
+        // Fixtures
+        wall.fixtures.forEach(fx => {
+          const fxX = isBack ? (wall.widthCm - fx.x - fx.w) : fx.x;
+          const x = tf.toCX(fxX), y = tf.toCY(fx.y + fx.h), w = fx.w * tf.scale, h = fx.h * tf.scale;
+          if (fx.type === 'tv') {
+            ctx.fillStyle = '#0F172A'; ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+          } else if (fx.type === 'ac') {
+            ctx.fillStyle = '#F8FAFC'; ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+            ctx.fillStyle = '#334155'; ctx.fillRect(x + w * 0.08, y + h * 0.72, w * 0.84, Math.max(2, h * 0.12));
+          } else if (fx.type === 'switchboard') {
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#64748B'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+          } else if (fx.type === 'door' || fx.type === 'window') {
+            ctx.fillStyle = fx.type === 'door' ? '#78350F' : '#BAE6FD';
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+          } else if (fx.type === 'mcb') {
+            ctx.fillStyle = '#E2E8F0'; ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+            ctx.fillStyle = '#EF4444'; ctx.fillRect(x + 3, y + 3, w - 6, 4);
+          } else if (fx.type === 'exhaust') {
+            ctx.fillStyle = '#CBD5E1'; ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#475569'; ctx.strokeRect(x, y, w, h);
+            ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.38, 0, Math.PI * 2);
+            ctx.fillStyle = '#334155'; ctx.fill();
+          } else {
+            ctx.fillStyle = '#94A3B8'; ctx.fillRect(x, y, w, h);
+          }
+          ctx.fillStyle = '#1E293B';
+          ctx.font = 'bold 9px Inter, sans-serif';
+          ctx.fillText(fx.label, x + 2, y - 3);
+        });
+        drawAprilTag(ctx, tf);
+      }
+
+      function drawChasedBrickPhoto(ctx, tf, wall, isBack) {
+        if (wall.surfaceType === 'ceiling') {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(tf.offX, tf.offY, tf.drawW, tf.drawH);
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.15)';
+          const gs = Math.max(18, 45 * tf.scale);
+          for (let x = tf.offX; x < tf.offX + tf.drawW; x += gs) {
+            ctx.beginPath(); ctx.moveTo(x, tf.offY); ctx.lineTo(x, tf.offY + tf.drawH); ctx.stroke();
+          }
+          for (let y = tf.offY; y < tf.offY + tf.drawH; y += gs) {
+            ctx.beginPath(); ctx.moveTo(tf.offX, y); ctx.lineTo(tf.offX + tf.drawW, y); ctx.stroke();
+          }
+        } else {
+          ctx.fillStyle = '#5C3328';
+          ctx.fillRect(tf.offX, tf.offY, tf.drawW, tf.drawH);
+          const bh = Math.max(8, 10 * tf.scale);
+          const bw = bh * 2.2;
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.25)';
+          ctx.lineWidth = 1;
+          for (let r = 0; r * bh < tf.drawH; r++) {
+            const y = tf.offY + r * bh;
+            ctx.beginPath(); ctx.moveTo(tf.offX, y); ctx.lineTo(tf.offX + tf.drawW, y); ctx.stroke();
+            const offset = (r % 2) * (bw / 2);
+            for (let x = tf.offX + offset; x < tf.offX + tf.drawW; x += bw) {
+              ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.min(y + bh, tf.offY + tf.drawH)); ctx.stroke();
+            }
+          }
+        }
+
+        // Chased grooves along conduits
+        wall.conduits.forEach(cond => {
+          ctx.beginPath();
+          cond.points.forEach((p, idx) => {
+            const px = isBack ? (wall.widthCm - p.x) : p.x;
+            if (idx === 0) ctx.moveTo(tf.toCX(px), tf.toCY(p.y));
+            else ctx.lineTo(tf.toCX(px), tf.toCY(p.y));
+          });
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.lineWidth = Math.max(6, 5 * tf.scale);
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.stroke();
+        });
+        drawAprilTag(ctx, tf);
+      }
+
+      function drawAprilTag(ctx, tf) {
+        const tagS = Math.max(16, 18 * tf.scale);
+        const tagX = tf.offX + 12, tagY = tf.offY + tf.drawH - tagS - 12;
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(tagX, tagY, tagS, tagS);
+        ctx.fillStyle = '#0F172A'; ctx.fillRect(tagX + 2, tagY + 2, tagS - 4, tagS - 4);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(tagX + 4, tagY + 4, (tagS - 8) * 0.45, (tagS - 8) * 0.45);
+      }
+
+      /* ---------------------------------------------------------
+         9. BOTH-SIDES DRILL-SAFE CHECKER
+      --------------------------------------------------------- */
+      function resizeDrillCanvas() {
+        const wrap = document.getElementById('drillCanvasWrap');
+        const canvas = document.getElementById('drillCanvas');
+        if (!wrap || !canvas || wrap.clientWidth === 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = wrap.clientWidth * dpr;
+        canvas.height = wrap.clientHeight * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cs = document.getElementById('crossSectionCanvas');
+        if (cs && cs.clientWidth > 0) {
+          cs.width = cs.clientWidth * dpr;
+          cs.height = cs.clientHeight * dpr;
+          cs.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      function evaluateBothSidesDrill(wall, dispX, dispY, side, drillDepthCm) {
+        const frontX = side === 'back' ? (wall.widthCm - dispX) : dispX;
+        let closest = null;
+
+        wall.conduits.forEach(cond => {
+          let min2D = Infinity;
+          for (let i = 0; i < cond.points.length - 1; i++) {
+            const d = distToSeg(frontX, dispY, cond.points[i].x, cond.points[i].y, cond.points[i + 1].x, cond.points[i + 1].y);
+            if (d < min2D) min2D = d;
+          }
+          const condDepthFromThisSide = side === 'back' ? (wall.thicknessCm - cond.depthCm) : cond.depthCm;
+          const radCm = (cond.diameterMm / 10) / 2;
+          const depthGap = condDepthFromThisSide - radCm - drillDepthCm;
+          // Threat score prioritizes shallow hits
+          const radialClearance = Math.max(0, min2D - radCm);
+          const inDepthDanger = depthGap <= 2.5;
+          const score = inDepthDanger ? radialClearance : (radialClearance + Math.max(0, depthGap) * 2.2);
+
+          if (!closest || score < closest.score) {
+            closest = { cond, min2D, radialClearance, condDepthFromThisSide, depthGap, score };
+          }
+        });
+
+        let status = 'SAFE', title = 'CLEAR TO DRILL (VERIFY FIRST)', color = 'emerald';
+        if (closest) {
+          const hitDepth = closest.depthGap <= 2.0;
+          if (closest.radialClearance <= 4.5 && hitDepth) {
+            status = 'DANGER'; title = 'DO NOT DRILL — UTILITY HIT RISK'; color = 'red';
+          } else if (closest.radialClearance <= 9.0 && closest.depthGap <= 4.0) {
+            status = 'CAUTION'; title = 'CAUTION — WITHIN UNCERTAINTY ZONE'; color = 'amber';
+          }
+        }
+        return { status, title, color, closest, frontX, dispX, dispY, side, drillDepthCm };
+      }
+
+      function drawDrillView() {
+        const canvas = document.getElementById('drillCanvas');
+        if (!canvas || canvas.width === 0) return;
+        const ctx = canvas.getContext('2d');
+        const wall = getWall();
+        const isBack = STATE.drillSide === 'back';
+        const tf = getWallTransform(canvas, wall, 26);
+        const xrayAlpha = parseInt(document.getElementById('drillXraySlider').value, 10) / 100;
+
+        // Update face buttons & labels
+        document.getElementById('btnSideFront').textContent = wall.surfaceType === 'ceiling' ? 'Room Underside' : 'Front / Inside Face';
+        document.getElementById('btnSideBack').textContent = wall.surfaceType === 'ceiling' ? 'Terrace Roof Top' : 'Back / Outside Face';
+        document.getElementById('btnSideFront').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (!isBack ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:text-white');
+        document.getElementById('btnSideBack').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (isBack ? 'bg-purple-500 text-white' : 'bg-slate-800 text-slate-300 hover:text-white');
+
+        document.querySelectorAll('.dmode-btn').forEach(b => {
+          const act = b.dataset.dmode === STATE.drillMode;
+          b.className = 'dmode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (act ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white');
+        });
+
+        document.getElementById('drillFaceTag').textContent = `${isBack ? 'BACK' : 'FRONT'}: ${isBack ? wall.backLabel : wall.frontLabel} (${wall.widthCm}×${wall.heightCm} cm)`;
+        document.getElementById('crossSectionThick').textContent = `${wall.thicknessCm} cm thick`;
+
+        ctx.clearRect(0, 0, tf.cw, tf.ch);
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, tf.cw, tf.ch);
+
+        // Background Photo / Chased / Schematic
+        const customKey = `${wall.id}_${STATE.drillSide}`;
+        const custom = STATE.customPhotos[customKey];
+        document.getElementById('photoCalibBar').classList.toggle('hidden', !custom);
+        document.getElementById('photoCalibBar').classList.toggle('flex', !!custom);
+        document.getElementById('btnClearCustomPhoto').classList.toggle('hidden', !custom);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(tf.offX, tf.offY, tf.drawW, tf.drawH);
+        ctx.clip();
+
+        if (custom && STATE.drillMode === 'photo') {
+          const s = custom.scale / 100;
+          const dw = tf.drawW * s, dh = tf.drawH * s;
+          const dx = tf.offX + (tf.drawW - dw) / 2 + custom.offX;
+          const dy = tf.offY + (tf.drawH - dh) / 2 + custom.offY;
+          ctx.drawImage(custom.img, dx, dy, dw, dh);
+        } else if (STATE.drillMode === 'photo') {
+          drawFinishedWallPhoto(ctx, tf, wall, isBack);
+        } else if (STATE.drillMode === 'chased') {
+          drawChasedBrickPhoto(ctx, tf, wall, isBack);
+        } else {
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(tf.offX, tf.offY, tf.drawW, tf.drawH);
+          // 50cm grid
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.lineWidth = 1;
+          for (let x = 0; x <= wall.widthCm; x += 50) {
+            ctx.beginPath(); ctx.moveTo(tf.toCX(x), tf.offY); ctx.lineTo(tf.toCX(x), tf.offY + tf.drawH); ctx.stroke();
+          }
+          for (let y = 0; y <= wall.heightCm; y += 50) {
+            ctx.beginPath(); ctx.moveTo(tf.offX, tf.toCY(y)); ctx.lineTo(tf.offX + tf.drawW, tf.toCY(y)); ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // Surface border
+        ctx.strokeStyle = isBack ? '#A855F7' : '#38BDF8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tf.offX, tf.offY, tf.drawW, tf.drawH);
+
+        // Conduits X-Ray Overlay
+        if (xrayAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = xrayAlpha;
+          wall.conduits.forEach(cond => {
+            const meta = UTILITY_META[cond.type];
+            const depthHere = isBack ? (wall.thicknessCm - cond.depthCm) : cond.depthCm;
+            const nearThisFace = depthHere <= wall.thicknessCm / 2 + 1;
+
+            // ±2.5cm uncertainty band
+            ctx.beginPath();
+            cond.points.forEach((p, idx) => {
+              const px = isBack ? (wall.widthCm - p.x) : p.x;
+              if (idx === 0) ctx.moveTo(tf.toCX(px), tf.toCY(p.y));
+              else ctx.lineTo(tf.toCX(px), tf.toCY(p.y));
+            });
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+            ctx.lineWidth = Math.max(8, 5 * tf.scale);
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // Core conduit line (dashed if deeper on far half of wall)
+            ctx.save();
+            if (!nearThisFace) ctx.setLineDash([6, 5]);
+            ctx.strokeStyle = meta.hex;
+            ctx.lineWidth = Math.max(2.5, (cond.diameterMm / 10) * tf.scale);
+            ctx.stroke();
+            ctx.restore();
+          });
+          ctx.restore();
+        }
+
+        // Draw Pinned Holes
+        STATE.drillPins.filter(p => p.side === STATE.drillSide).forEach((pin, idx) => {
+          const cx = tf.toCX(pin.x), cy = tf.toCY(pin.y);
+          const col = pin.verdict.status === 'DANGER' ? '#EF4444' : pin.verdict.status === 'CAUTION' ? '#F59E0B' : '#10B981';
+          ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+          ctx.fillStyle = col; ctx.fill();
+          ctx.strokeStyle = '#FFF'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#FFF'; ctx.font = 'bold 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), cx, cy);
+        });
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+        // Draw Active Test Crosshair
+        if (STATE.drillTestPt) {
+          const res = evaluateBothSidesDrill(wall, STATE.drillTestPt.x, STATE.drillTestPt.y, STATE.drillSide, STATE.drillDepthCm);
+          const cx = tf.toCX(res.dispX), cy = tf.toCY(res.dispY);
+          const col = res.status === 'DANGER' ? '#EF4444' : res.status === 'CAUTION' ? '#F59E0B' : '#10B981';
+
+          ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+          ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - 20, cy); ctx.lineTo(cx + 20, cy);
+          ctx.moveTo(cx, cy - 20); ctx.lineTo(cx, cy + 20);
+          ctx.stroke();
+
+          renderDrillVerdictCard(wall, res);
+          drawCrossSection(wall, res);
+        } else {
+          drawCrossSection(wall, null);
+        }
+      }
+
+      function renderDrillVerdictCard(wall, res) {
+        const card = document.getElementById('drillVerdictCard');
+        const styles = {
+          red: 'border-red-500/60 bg-red-950/30 text-red-300',
+          amber: 'border-amber-500/60 bg-amber-950/30 text-amber-300',
+          emerald: 'border-emerald-500/60 bg-emerald-950/30 text-emerald-300'
+        };
+        card.className = `rounded-2xl p-4 border ${styles[res.color]}`;
+        const c = res.closest;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider">${res.status}</span>
+            <span class="text-[11px] font-mono">X: ${res.dispX.toFixed(0)}cm • Y: ${res.dispY.toFixed(0)}cm</span>
+          </div>
+          <div class="text-sm font-bold text-white">${res.title}</div>
+          ${c ? `
+            <div class="mt-2.5 text-xs text-slate-200 space-y-1 bg-slate-950/60 rounded-xl p-2.5 border border-slate-800">
+              <div>Nearest Utility: <span class="font-semibold text-white">${c.cond.label}</span></div>
+              <div>Lateral Distance: <span class="font-mono font-bold">${c.radialClearance.toFixed(1)} cm</span> (±2.5 cm band)</div>
+              <div>Utility Depth (${res.side}): <span class="font-mono font-bold">${c.condDepthFromThisSide.toFixed(1)} cm</span> vs Drill <span class="font-mono font-bold text-sky-400">${res.drillDepthCm.toFixed(1)} cm</span></div>
+            </div>
+          ` : '<div class="text-xs text-slate-300 mt-1">No utilities mapped on this surface.</div>'}
+          <div class="text-[10px] text-slate-400 mt-2">Mandatory: Confirm with an AC/metal detector before drilling.</div>
+        `;
+      }
+
+      function drawCrossSection(wall, res) {
+        const canvas = document.getElementById('crossSectionCanvas');
+        if (!canvas || canvas.width === 0) return;
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.width / dpr, h = canvas.height / dpr;
+        ctx.clearRect(0, 0, w, h);
+
+        const padX = 28, padY = 24;
+        const slabW = w - padX * 2, slabH = h - padY * 2;
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(padX, padY, slabW, slabH);
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(padX, padY, slabW, slabH);
+
+        ctx.fillStyle = '#38BDF8'; ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.fillText(wall.surfaceType === 'ceiling' ? 'UNDERSIDE' : 'FRONT', padX, 14);
+        ctx.fillStyle = '#C084FC';
+        ctx.fillText(wall.surfaceType === 'ceiling' ? 'ROOF TOP' : 'BACK', w - padX - 42, 14);
+
+        // Plot conduits at their depth inside wall
+        wall.conduits.forEach(cond => {
+          const meta = UTILITY_META[cond.type];
+          const xFrac = cond.depthCm / wall.thicknessCm;
+          const cx = padX + xFrac * slabW;
+          const cy = padY + slabH * 0.5;
+          ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.16)'; ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = meta.hex; ctx.fill();
+        });
+
+        // Draw Drill Bit Penetration
+        if (res) {
+          const bitLen = Math.min(1, res.drillDepthCm / wall.thicknessCm) * slabW;
+          const isBack = res.side === 'back';
+          const startX = isBack ? (padX + slabW) : padX;
+          const endX = isBack ? (padX + slabW - bitLen) : (padX + bitLen);
+          const cy = padY + slabH * 0.5;
+
+          ctx.strokeStyle = res.status === 'DANGER' ? '#EF4444' : res.status === 'CAUTION' ? '#F59E0B' : '#10B981';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(startX, cy); ctx.lineTo(endX, cy); ctx.stroke();
+
+          ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.fillText(`Drill ${res.drillDepthCm.toFixed(1)}cm (${isBack ? 'Back' : 'Front'})`, padX, h - 7);
+        }
+      }
+
+      /* ---------------------------------------------------------
+         10. CAPTURE, TRACE & INTERACTIVE WIRING EDITOR
+      --------------------------------------------------------- */
+      function resizeTraceCanvas() {
+        const wrap = document.getElementById('traceCanvasWrap');
+        const canvas = document.getElementById('traceCanvas');
+        if (!wrap || !canvas || wrap.clientWidth === 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = wrap.clientWidth * dpr;
+        canvas.height = wrap.clientHeight * dpr;
+        canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function loadConduitIntoTraceEditor(cond) {
+        STATE.editingConduitId = cond.id;
+        STATE.tracePoints = cond.points.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }));
+        STATE.selectedPtIndex = STATE.tracePoints.length > 0 ? 0 : -1;
+
+        document.getElementById('traceLabelInput').value = cond.label;
+        document.getElementById('traceTypeSelect').value = cond.type;
+        document.getElementById('traceDepthInput').value = cond.depthCm;
+        document.getElementById('traceDiamInput').value = cond.diameterMm;
+
+        document.getElementById('traceModeHeading').textContent = `Editing: ${cond.label}`;
+        document.getElementById('traceEditBadge').classList.remove('hidden');
+        document.getElementById('btnSaveTrace').textContent = 'Update Wiring Changes';
+        document.getElementById('btnCancelEdit').classList.remove('hidden');
+        updateSelectedWaypointInputs();
+        drawTraceCanvas();
+      }
+
+      function resetTraceEditor(redraw = true) {
+        STATE.editingConduitId = null;
+        STATE.tracePoints = [];
+        STATE.selectedPtIndex = -1;
+        STATE.draggingPtIndex = -1;
+
+        document.getElementById('traceLabelInput').value = '';
+        document.getElementById('traceModeHeading').textContent = 'Trace New Wiring';
+        document.getElementById('traceEditBadge').classList.add('hidden');
+        document.getElementById('btnSaveTrace').textContent = 'Save New Wiring to 3D Twin';
+        document.getElementById('btnCancelEdit').classList.add('hidden');
+        updateSelectedWaypointInputs();
+        if (redraw) drawTraceCanvas();
+      }
+
+      function updateSelectedWaypointInputs() {
+        const box = document.getElementById('waypointCoordBox');
+        const delBtn = document.getElementById('btnTraceDeleteSelectedPt');
+        if (STATE.selectedPtIndex >= 0 && STATE.selectedPtIndex < STATE.tracePoints.length) {
+          const pt = STATE.tracePoints[STATE.selectedPtIndex];
+          box.classList.remove('hidden');
+          delBtn.disabled = false;
+          document.getElementById('selPtIdx').textContent = STATE.selectedPtIndex + 1;
+          document.getElementById('selPtX').value = Math.round(pt.x);
+          document.getElementById('selPtY').value = Math.round(pt.y);
+        } else {
+          box.classList.add('hidden');
+          delBtn.disabled = true;
+        }
+      }
+
+      function drawTraceCanvas() {
+        const canvas = document.getElementById('traceCanvas');
+        if (!canvas || canvas.width === 0) return;
+        const ctx = canvas.getContext('2d');
+        const wall = getWall();
+        const tf = getWallTransform(canvas, wall, 24);
+
+        ctx.clearRect(0, 0, tf.cw, tf.ch);
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, tf.cw, tf.ch);
+
+        // Background
+        ctx.save();
+        ctx.beginPath(); ctx.rect(tf.offX, tf.offY, tf.drawW, tf.drawH); ctx.clip();
+        if (STATE.tracePhotoImg) {
+          ctx.drawImage(STATE.tracePhotoImg, tf.offX, tf.offY, tf.drawW, tf.drawH);
+        } else if (STATE.traceBgMode === 'photo') {
+          drawFinishedWallPhoto(ctx, tf, wall, false);
+        } else {
+          drawChasedBrickPhoto(ctx, tf, wall, false);
+        }
+        ctx.restore();
+
+        // Subtle 25cm editing grid
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= wall.widthCm; x += 25) {
+          ctx.beginPath(); ctx.moveTo(tf.toCX(x), tf.offY); ctx.lineTo(tf.toCX(x), tf.offY + tf.drawH); ctx.stroke();
+        }
+        for (let y = 0; y <= wall.heightCm; y += 25) {
+          ctx.beginPath(); ctx.moveTo(tf.offX, tf.toCY(y)); ctx.lineTo(tf.offX + tf.drawW, tf.toCY(y)); ctx.stroke();
+        }
+        ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(tf.offX, tf.offY, tf.drawW, tf.drawH);
+
+        // Draw existing conduits (dimmed slightly if another is being edited)
+        wall.conduits.forEach(cond => {
+          if (cond.id === STATE.editingConduitId) return; // drawn as active editable polyline below
+          const meta = UTILITY_META[cond.type];
+          ctx.save();
+          ctx.globalAlpha = STATE.editingConduitId ? 0.45 : 0.9;
+          ctx.beginPath();
+          cond.points.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(tf.toCX(p.x), tf.toCY(p.y));
+            else ctx.lineTo(tf.toCX(p.x), tf.toCY(p.y));
+          });
+          ctx.strokeStyle = meta.hex;
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Draw active traced / edited polyline with draggable waypoint handles
+        if (STATE.tracePoints.length > 0) {
+          const typeKey = document.getElementById('traceTypeSelect').value;
+          const meta = UTILITY_META[typeKey] || UTILITY_META.power;
+
+          ctx.beginPath();
+          STATE.tracePoints.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(tf.toCX(p.x), tf.toCY(p.y));
+            else ctx.lineTo(tf.toCX(p.x), tf.toCY(p.y));
+          });
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 9;
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          ctx.strokeStyle = meta.hex;
+          ctx.lineWidth = 4.5;
+          ctx.stroke();
+
+          // Waypoint handles
+          STATE.tracePoints.forEach((p, idx) => {
+            const cx = tf.toCX(p.x), cy = tf.toCY(p.y);
+            const isSel = idx === STATE.selectedPtIndex;
+            ctx.beginPath(); ctx.arc(cx, cy, isSel ? 8.5 : 6.5, 0, Math.PI * 2);
+            ctx.fillStyle = isSel ? '#FACC15' : '#FFFFFF';
+            ctx.fill();
+            ctx.strokeStyle = isSel ? '#0F172A' : meta.hex;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Index badge
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 9px Inter, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(idx + 1), cx, cy);
+          });
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        }
+
+        document.getElementById('tracePointCount').textContent = STATE.tracePoints.length + ' pts';
+
+        // Render Mapped Wirings list with Edit + Remove buttons
+        const listEl = document.getElementById('traceConduitList');
+        const cntEl = document.getElementById('traceExistingCount');
+        if (listEl && cntEl) {
+          cntEl.textContent = wall.conduits.length;
+          listEl.innerHTML = wall.conduits.map(cond => {
+            const meta = UTILITY_META[cond.type];
+            const isEditing = cond.id === STATE.editingConduitId;
+            return `
+              <div class="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border text-xs transition ${isEditing ? 'bg-amber-500/15 border-amber-500/50' : 'bg-slate-950/80 border-slate-800'}">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.hex}"></span>
+                  <div class="min-w-0">
+                    <div class="text-slate-100 font-medium truncate">${cond.label}</div>
+                    <div class="text-[10px] text-slate-400 font-mono">${cond.depthCm}cm • Ø${cond.diameterMm}mm • ${cond.points.length}pts</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="window._loadEditWiring('${cond.id}')" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 text-[10px] font-bold">Edit</button>
+                  <button onclick="window._deleteConduit('${wall.id}','${cond.id}')" class="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 text-[10px] font-bold">Remove</button>
+                </div>
+              </div>
+            `;
+          }).join('') || '<div class="text-xs text-slate-500">No wirings on this surface yet. Click canvas to trace one!</div>';
+        }
+      }
+
+      window._loadEditWiring = function (conduitId) {
+        const wall = getWall();
+        const cond = wall.conduits.find(c => c.id === conduitId);
+        if (cond) loadConduitIntoTraceEditor(cond);
+      };
+
+      /* ---------------------------------------------------------
+         11. AR LIVE VIEW (WALL/CEILING 2D + ROOM/FULL HOME 3D)
+      --------------------------------------------------------- */
+      let arScene, arCam, arRenderer, arControls, arGroup, arShellMats = [];
+
+      function initAr3D() {
+        const container = document.getElementById('ar3DContainer');
+        arScene = new THREE.Scene();
+        arCam = new THREE.PerspectiveCamera(48, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 120);
+        arRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        arRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        arRenderer.setSize(container.clientWidth || 640, container.clientHeight || 420);
+        container.appendChild(arRenderer.domElement);
+
+        arControls = new THREE.OrbitControls(arCam, arRenderer.domElement);
+        arControls.enableDamping = true;
+        arControls.dampingFactor = 0.08;
+
+        arScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+        const dLight = new THREE.DirectionalLight(0xe0f2fe, 0.9);
+        dLight.position.set(10, 16, 12);
+        arScene.add(dLight);
+
+        arGroup = new THREE.Group();
+        arScene.add(arGroup);
+      }
+
+      function resizeArViews() {
+        const section = document.getElementById('view-ar');
+        const c2d = document.getElementById('arCanvas2D');
+        const c3d = document.getElementById('ar3DContainer');
+        if (!section || section.clientWidth === 0) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        c2d.width = section.clientWidth * dpr;
+        c2d.height = section.clientHeight * dpr;
+        c2d.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (arRenderer && arCam && c3d.clientWidth > 0) {
+          arCam.aspect = c3d.clientWidth / c3d.clientHeight;
+          arCam.updateProjectionMatrix();
+          arRenderer.setSize(c3d.clientWidth, c3d.clientHeight);
+        }
+      }
+
+      function updateArModeUI() {
+        document.querySelectorAll('.armode-btn').forEach(b => {
+          const act = b.dataset.armode === STATE.arMode;
+          b.className = 'armode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+            (act ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white');
+        });
+
+        const is3D = STATE.arMode !== 'wall';
+        document.getElementById('ar3DContainer').classList.toggle('hidden', !is3D);
+        document.getElementById('arBuildingControls').classList.toggle('hidden', STATE.arMode !== 'building');
+        document.getElementById('arBuildingControls').classList.toggle('flex', STATE.arMode === 'building');
+
+        document.getElementById('arHintPill').textContent = is3D
+          ? 'Drag to orbit 3D AR Home • Pinch/Scroll to zoom'
+          : 'Tap anywhere on wall to live-check drill safety in AR';
+
+        if (is3D) {
+          if (!arRenderer) initAr3D();
+          resizeArViews();
+          buildAr3DContent();
+        }
+      }
+
+      function buildAr3DContent() {
+        if (!arGroup) return;
+        while (arGroup.children.length > 0) arGroup.remove(arGroup.children[0]);
+        arShellMats = [];
+        arFans3D = [];
+        const shellOp = parseInt(document.getElementById('arOpacitySlider').value, 10) / 100;
+
+        if (STATE.arMode === 'room') {
+          const r = getRoom();
+          const rWalls = WALLS.filter(w => w.rooms.includes(r.id));
+          rWalls.forEach(w => {
+            const wg = buildWallMeshGroup(w, shellOp * 0.65, arFans3D);
+            wg.position.set((w.wx - r.cx) / 100, w.surfaceType === 'ceiling' ? 3.0 : 0, (w.wz - r.cz) / 100);
+            wg.rotation.y = w.rotY;
+            arGroup.add(wg);
+          });
+          arControls.target.set(0, 1.4, 0);
+          arCam.position.set(4.5, 3.8, 5.2);
+          arControls.update();
+          return;
+        }
+
+        // FULL GROUND FLOOR HOME IN AR (No Empty Floors)
+        const filter = document.getElementById('arFloorFilter').value;
+        const bW = 9.4, bD = 6.8;
+
+        const plinth = new THREE.Mesh(
+          new THREE.BoxGeometry(bW + 0.6, 0.26, bD + 0.6),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95 })
+        );
+        plinth.position.set(0, -0.13, 0);
+        arGroup.add(plinth);
+
+        const plinthEdges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(bW + 0.6, 0.26, bD + 0.6)),
+          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 })
+        );
+        plinthEdges.position.copy(plinth.position);
+        arGroup.add(plinthEdges);
+
+        ROOMS.forEach(r => {
+          const floor = new THREE.Mesh(
+            new THREE.BoxGeometry(r.w / 100, 0.06, r.d / 100),
+            new THREE.MeshStandardMaterial({ color: r.color, transparent: true, opacity: 0.75 })
+          );
+          floor.position.set(r.cx / 100, 0.03, r.cz / 100);
+          arGroup.add(floor);
+        });
+
+        WALLS.forEach(w => {
+          const isCeil = w.surfaceType === 'ceiling';
+          if (filter === 'ceiling' && !isCeil) return;
+          if (filter === 'plumbing') {
+            const hasPipe = w.conduits.some(c => UTILITY_META[c.type].group === 'plumbing');
+            if (!hasPipe) return;
+          }
+          const op = (filter === 'cutaway' && isCeil) ? 0.08 : shellOp * 0.52;
+          const wg = buildWallMeshGroup(w, op, arFans3D);
+          wg.position.set(w.wx / 100, isCeil ? 3.0 : 0, w.wz / 100);
+          wg.rotation.y = w.rotY;
+          arGroup.add(wg);
+        });
+
+        if (filter === 'full' || filter === 'plumbing') {
+          const roofEdges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(bW, 0.6, bD)),
+            new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 })
+          );
+          roofEdges.position.set(0, 3.45, 0);
+          arGroup.add(roofEdges);
+
+          const tank = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.75, 0.75, 1.25, 18),
+            new THREE.MeshStandardMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.85 })
+          );
+          tank.position.set(3.4, 3.9, 1.6);
+          arGroup.add(tank);
+
+          const solar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.28, 1.4, 14),
+            new THREE.MeshStandardMaterial({ color: 0xfb7185, metalness: 0.4, roughness: 0.3 })
+          );
+          solar.rotation.z = Math.PI / 2;
+          solar.position.set(2.0, 3.65, 2.1);
+          arGroup.add(solar);
+
+          const coldDown = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.06, 3.6, 10),
+            new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.4 })
+          );
+          coldDown.position.set(4.15, 2.0, 1.6);
+          arGroup.add(coldDown);
+
+          const hotDown = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.05, 3.4, 10),
+            new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0xfb7185, emissiveIntensity: 0.4 })
+          );
+          hotDown.position.set(3.85, 1.9, 2.0);
+          arGroup.add(hotDown);
+        }
+
+        if (filter !== 'plumbing' && filter !== 'ceiling') {
+          const meter = new THREE.Mesh(
+            new THREE.BoxGeometry(0.35, 1.6, 0.25),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.3 })
+          );
+          meter.position.set(-4.1, 0.8, -3.55);
+          arGroup.add(meter);
+        }
+
+        const scaleVal = parseInt(document.getElementById('arScaleSlider').value, 10) / 100;
+        arGroup.scale.setScalar(scaleVal);
+        arControls.target.set(0, 1.6, 0);
+        arCam.position.set(9.2, 7.6, 10.4);
+        arControls.update();
+      }
+
+      function animateAR() {
+        requestAnimationFrame(animateAR);
+        if (STATE.activeView !== 'ar') return;
+
+        const c2d = document.getElementById('arCanvas2D');
+        const ctx = c2d.getContext('2d');
+        const wall = getWall();
+        const tf = getWallTransform(c2d, wall, 46);
+        const op = parseInt(document.getElementById('arOpacitySlider').value, 10) / 100;
+
+        ctx.clearRect(0, 0, tf.cw, tf.ch);
+
+        if (!STATE.cameraActive) {
+          // Simulated Room Camera Feed Backdrop
+          if (STATE.arMode === 'wall') {
+            drawFinishedWallPhoto(ctx, tf, wall, false);
+          } else {
+            const g = ctx.createRadialGradient(tf.cw / 2, tf.ch / 2, 40, tf.cw / 2, tf.ch / 2, tf.cw * 0.7);
+            g.addColorStop(0, '#0f172a');
+            g.addColorStop(1, '#020617');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, tf.cw, tf.ch);
+          }
+        }
+
+        if (STATE.arMode === 'wall') {
+          // Draw AR X-Ray Conduit Overlay + Scanning Pulse
+          const pulse = 0.82 + 0.18 * Math.sin(Date.now() * 0.005);
+          ctx.save();
+          ctx.globalAlpha = op * pulse;
+          wall.conduits.forEach(cond => {
+            const meta = UTILITY_META[cond.type];
+            ctx.beginPath();
+            cond.points.forEach((p, idx) => {
+              if (idx === 0) ctx.moveTo(tf.toCX(p.x), tf.toCY(p.y));
+              else ctx.lineTo(tf.toCX(p.x), tf.toCY(p.y));
+            });
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+            ctx.lineWidth = Math.max(10, 5 * tf.scale);
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            ctx.strokeStyle = meta.hex;
+            ctx.lineWidth = Math.max(3, (cond.diameterMm / 10) * tf.scale);
+            ctx.stroke();
+          });
+          ctx.restore();
+
+          // AR Reticle Corner Brackets
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+          ctx.lineWidth = 2;
+          const b = 18;
+          ctx.beginPath();
+          ctx.moveTo(tf.offX, tf.offY + b); ctx.lineTo(tf.offX, tf.offY); ctx.lineTo(tf.offX + b, tf.offY);
+          ctx.moveTo(tf.offX + tf.drawW - b, tf.offY); ctx.lineTo(tf.offX + tf.drawW, tf.offY); ctx.lineTo(tf.offX + tf.drawW, tf.offY + b);
+          ctx.moveTo(tf.offX, tf.offY + tf.drawH - b); ctx.lineTo(tf.offX, tf.offY + tf.drawH); ctx.lineTo(tf.offX + b, tf.offY + tf.drawH);
+          ctx.moveTo(tf.offX + tf.drawW - b, tf.offY + tf.drawH); ctx.lineTo(tf.offX + tf.drawW, tf.offY + tf.drawH); ctx.lineTo(tf.offX + tf.drawW, tf.offY + tf.drawH - b);
+          ctx.stroke();
+
+          if (STATE.arTestPt) {
+            const res = evaluateBothSidesDrill(wall, STATE.arTestPt.x, STATE.arTestPt.y, 'front', STATE.drillDepthCm);
+            const cx = tf.toCX(res.dispX), cy = tf.toCY(res.dispY);
+            const col = res.status === 'DANGER' ? '#EF4444' : res.status === 'CAUTION' ? '#F59E0B' : '#10B981';
+            ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+            ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+            ctx.fillRect(cx + 16, cy - 22, 165, 42);
+            ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+            ctx.strokeRect(cx + 16, cy - 22, 165, 42);
+            ctx.fillStyle = col; ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText(res.status + ' (AR Check)', cx + 24, cy - 7);
+            ctx.fillStyle = '#E2E8F0'; ctx.font = '10px Inter, sans-serif';
+            ctx.fillText(res.closest ? `${res.closest.radialClearance.toFixed(1)}cm to utility` : 'Clear zone', cx + 24, cy + 10);
+          }
+        } else if (arRenderer && arScene && arCam) {
+          arFans3D.forEach(rotor => { rotor.rotation.y += 0.08; });
+          arControls.update();
+          arRenderer.render(arScene, arCam);
+        }
+      }
+
+      /* ---------------------------------------------------------
+         12. EVENT WIRING & INITIALIZATION
+      --------------------------------------------------------- */
+      function bindEvents() {
+        // Sidebar navigation & mobile toggle
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.dataset.view));
+        });
+        const openSb = () => {
+          document.getElementById('sidebar').classList.remove('-translate-x-full');
+          document.getElementById('mobileBackdrop').classList.remove('hidden');
+        };
+        const closeSb = () => {
+          document.getElementById('sidebar').classList.add('-translate-x-full');
+          document.getElementById('mobileBackdrop').classList.add('hidden');
+        };
+        document.getElementById('btnOpenSidebar').addEventListener('click', openSb);
+        document.getElementById('btnCloseSidebar').addEventListener('click', closeSb);
+        document.getElementById('mobileBackdrop').addEventListener('click', closeSb);
+
+        // Global Room / Wall selectors
+        document.getElementById('globalRoomSelect').addEventListener('change', e => {
+          STATE.roomId = e.target.value;
+          const match = WALLS.find(w => w.rooms.includes(STATE.roomId));
+          if (match) STATE.wallId = match.id;
+          STATE.drillTestPt = null;
+          STATE.drillPins = [];
+          resetTraceEditor(false);
+          populateGlobalSelectors();
+          syncAllViews();
+        });
+        document.getElementById('globalWallSelect').addEventListener('change', e => {
+          STATE.wallId = e.target.value;
+          const w = getWall();
+          STATE.roomId = w.rooms[0];
+          STATE.drillTestPt = null;
+          STATE.drillPins = [];
+          resetTraceEditor(false);
+          populateGlobalSelectors();
+          syncAllViews();
+        });
+
+        // 3D Twin Controls
+        document.querySelectorAll('.hmode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            STATE.hierarchyMode = btn.dataset.hmode;
+            rebuildThreeScene();
+            setCameraPreset('iso');
+          });
+        });
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+          btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+        });
+        document.getElementById('xraySlider').addEventListener('input', e => {
+          document.getElementById('xrayVal').textContent = e.target.value + '%';
+          const op = parseInt(e.target.value, 10) / 100;
+          wallMaterials.forEach(m => { m.opacity = op; });
+        });
+        document.querySelectorAll('.layer-chk').forEach(chk => {
+          chk.addEventListener('change', e => {
+            layerState[e.target.dataset.group] = e.target.checked;
+            rebuildThreeScene();
+          });
+        });
+        document.getElementById('toggleCeilings3D').addEventListener('change', e => {
+          layerState.ceilings = e.target.checked;
+          rebuildThreeScene();
+        });
+        document.getElementById('toggleUncertainty3D').addEventListener('change', e => {
+          layerState.uncertainty = e.target.checked;
+          rebuildThreeScene();
+        });
+
+        // Drill-Safe Checker Controls
+        document.querySelectorAll('.dmode-btn').forEach(b => {
+          b.addEventListener('click', () => { STATE.drillMode = b.dataset.dmode; drawDrillView(); });
+        });
+        document.getElementById('btnSideFront').addEventListener('click', () => {
+          STATE.drillSide = 'front'; STATE.drillTestPt = null; drawDrillView();
+        });
+        document.getElementById('btnSideBack').addEventListener('click', () => {
+          STATE.drillSide = 'back'; STATE.drillTestPt = null; drawDrillView();
+        });
+        document.getElementById('drillXraySlider').addEventListener('input', e => {
+          document.getElementById('drillXrayVal').textContent = e.target.value + '%';
+          drawDrillView();
+        });
+        document.getElementById('drillDepthSlider').addEventListener('input', e => {
+          STATE.drillDepthCm = parseFloat(e.target.value);
+          document.getElementById('drillDepthLabel').textContent = STATE.drillDepthCm.toFixed(1) + ' cm';
+          drawDrillView();
+        });
+        document.querySelectorAll('.depth-preset').forEach(b => {
+          b.addEventListener('click', () => {
+            STATE.drillDepthCm = parseFloat(b.dataset.depth);
+            document.getElementById('drillDepthSlider').value = STATE.drillDepthCm;
+            document.getElementById('drillDepthLabel').textContent = STATE.drillDepthCm.toFixed(1) + ' cm';
+            drawDrillView();
+          });
+        });
+        document.getElementById('btnClearPins').addEventListener('click', () => {
+          STATE.drillPins = [];
+          drawDrillView();
+        });
+        document.getElementById('btnRunDrillCheck').addEventListener('click', () => {
+          const wall = getWall();
+          const x = parseFloat(document.getElementById('drillInputX').value);
+          const y = parseFloat(document.getElementById('drillInputY').value);
+          if (isNaN(x) || isNaN(y)) return showToast('Enter valid X and Y coordinates in cm', 'bg-amber-400');
+          STATE.drillTestPt = { x: Math.max(0, Math.min(wall.widthCm, x)), y: Math.max(0, Math.min(wall.heightCm, y)) };
+          drawDrillView();
+        });
+
+        const drillCanvas = document.getElementById('drillCanvas');
+        drillCanvas.addEventListener('pointerdown', e => {
+          const wall = getWall();
+          const rect = drillCanvas.getBoundingClientRect();
+          const tf = getWallTransform(drillCanvas, wall, 26);
+          const wx = tf.toWallX(e.clientX - rect.left);
+          const wy = tf.toWallY(e.clientY - rect.top);
+          if (wx < 0 || wx > wall.widthCm || wy < 0 || wy > wall.heightCm) return;
+
+          STATE.drillTestPt = { x: wx, y: wy };
+          document.getElementById('drillInputX').value = Math.round(wx);
+          document.getElementById('drillInputY').value = Math.round(wy);
+
+          if (document.getElementById('togglePinMode').checked) {
+            const verdict = evaluateBothSidesDrill(wall, wx, wy, STATE.drillSide, STATE.drillDepthCm);
+            STATE.drillPins.push({ x: wx, y: wy, verdict, side: STATE.drillSide });
+          }
+          drawDrillView();
+        });
+
+        // Custom Photo Upload & Calibration in Drill Checker
+        document.getElementById('drillPhotoUpload').addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+              const key = `${STATE.wallId}_${STATE.drillSide}`;
+              STATE.customPhotos[key] = { img, offX: 0, offY: 0, scale: 100 };
+              STATE.drillMode = 'photo';
+              document.getElementById('calOffX').value = 0;
+              document.getElementById('calOffY').value = 0;
+              document.getElementById('calScale').value = 100;
+              drawDrillView();
+              showToast('Custom photo loaded for this surface & face!', 'bg-emerald-400');
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+        ['calOffX', 'calOffY', 'calScale'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => {
+            const key = `${STATE.wallId}_${STATE.drillSide}`;
+            if (!STATE.customPhotos[key]) return;
+            STATE.customPhotos[key].offX = parseInt(document.getElementById('calOffX').value, 10);
+            STATE.customPhotos[key].offY = parseInt(document.getElementById('calOffY').value, 10);
+            STATE.customPhotos[key].scale = parseInt(document.getElementById('calScale').value, 10);
+            drawDrillView();
+          });
+        });
+        document.getElementById('btnClearCustomPhoto').addEventListener('click', () => {
+          delete STATE.customPhotos[`${STATE.wallId}_${STATE.drillSide}`];
+          drawDrillView();
+        });
+
+        // Trace & Interactive Wiring Editor Controls
+        document.querySelectorAll('.tbg-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            STATE.traceBgMode = b.dataset.tbg;
+            STATE.tracePhotoImg = null;
+            document.querySelectorAll('.tbg-btn').forEach(x => {
+              const act = x.dataset.tbg === STATE.traceBgMode;
+              x.className = 'tbg-btn px-2 py-1 rounded-lg font-semibold ' + (act ? 'bg-sky-500 text-slate-950' : 'text-slate-300');
+            });
+            drawTraceCanvas();
+          });
+        });
+
+        document.getElementById('tracePhotoUpload').addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+              STATE.tracePhotoImg = img;
+              drawTraceCanvas();
+              showToast('Pre-closure photo loaded into Trace Studio', 'bg-sky-400');
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById('btnUseTracePhotoInDrill').addEventListener('click', () => {
+          if (!STATE.tracePhotoImg) return showToast('Upload a wall/ceiling photo in Trace Studio first', 'bg-amber-400');
+          STATE.customPhotos[`${STATE.wallId}_front`] = { img: STATE.tracePhotoImg, offX: 0, offY: 0, scale: 100 };
+          STATE.drillSide = 'front';
+          STATE.drillMode = 'photo';
+          switchView('drill');
+          showToast('Photo transferred to Drill-Safe Checker!', 'bg-emerald-400');
+        });
+
+        // Pointer interactions on Trace Canvas (Drag waypoints, select existing conduit, or append new point)
+        const traceCanvas = document.getElementById('traceCanvas');
+
+        const snapVal = (v) => document.getElementById('toggleSnapGrid').checked ? Math.round(v / 5) * 5 : Math.round(v);
+
+        traceCanvas.addEventListener('pointerdown', e => {
+          const wall = getWall();
+          const rect = traceCanvas.getBoundingClientRect();
+          const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+          const tf = getWallTransform(traceCanvas, wall, 24);
+
+          // 1. Check if clicking an existing waypoint handle of the active trace
+          for (let i = 0; i < STATE.tracePoints.length; i++) {
+            const px = tf.toCX(STATE.tracePoints[i].x), py = tf.toCY(STATE.tracePoints[i].y);
+            if (Math.hypot(cx - px, cy - py) <= 13) {
+              STATE.selectedPtIndex = i;
+              STATE.draggingPtIndex = i;
+              traceCanvas.setPointerCapture(e.pointerId);
+              updateSelectedWaypointInputs();
+              drawTraceCanvas();
+              return;
+            }
+          }
+
+          const wx = tf.toWallX(cx), wy = tf.toWallY(cy);
+          if (wx < 0 || wx > wall.widthCm || wy < 0 || wy > wall.heightCm) return;
+
+          // 2. If not currently holding points (or in browse state), check if clicking an existing conduit line to edit it
+          if (STATE.tracePoints.length === 0) {
+            for (const cond of wall.conduits) {
+              for (let i = 0; i < cond.points.length - 1; i++) {
+                const d = distToSeg(wx, wy, cond.points[i].x, cond.points[i].y, cond.points[i + 1].x, cond.points[i + 1].y);
+                if (d <= 8) {
+                  loadConduitIntoTraceEditor(cond);
+                  showToast(`Selected "${cond.label}" for editing`, 'bg-amber-400');
+                  return;
+                }
+              }
+            }
+          }
+
+          // 3. Otherwise append a new waypoint
+          const nx = Math.max(0, Math.min(wall.widthCm, snapVal(wx)));
+          const ny = Math.max(0, Math.min(wall.heightCm, snapVal(wy)));
+          STATE.tracePoints.push({ x: nx, y: ny });
+          STATE.selectedPtIndex = STATE.tracePoints.length - 1;
+          STATE.draggingPtIndex = STATE.selectedPtIndex;
+          traceCanvas.setPointerCapture(e.pointerId);
+          updateSelectedWaypointInputs();
+          drawTraceCanvas();
+        });
+
+        traceCanvas.addEventListener('pointermove', e => {
+          if (STATE.draggingPtIndex < 0) return;
+          const wall = getWall();
+          const rect = traceCanvas.getBoundingClientRect();
+          const tf = getWallTransform(traceCanvas, wall, 24);
+          const wx = Math.max(0, Math.min(wall.widthCm, snapVal(tf.toWallX(e.clientX - rect.left))));
+          const wy = Math.max(0, Math.min(wall.heightCm, snapVal(tf.toWallY(e.clientY - rect.top))));
+          STATE.tracePoints[STATE.draggingPtIndex] = { x: wx, y: wy };
+          updateSelectedWaypointInputs();
+          drawTraceCanvas();
+        });
+
+        traceCanvas.addEventListener('pointerup', () => {
+          STATE.draggingPtIndex = -1;
+        });
+
+        // Numeric waypoint coordinate editors
+        ['selPtX', 'selPtY'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => {
+            if (STATE.selectedPtIndex < 0 || !STATE.tracePoints[STATE.selectedPtIndex]) return;
+            const wall = getWall();
+            const nx = parseFloat(document.getElementById('selPtX').value);
+            const ny = parseFloat(document.getElementById('selPtY').value);
+            if (!isNaN(nx)) STATE.tracePoints[STATE.selectedPtIndex].x = Math.max(0, Math.min(wall.widthCm, nx));
+            if (!isNaN(ny)) STATE.tracePoints[STATE.selectedPtIndex].y = Math.max(0, Math.min(wall.heightCm, ny));
+            drawTraceCanvas();
+          });
+        });
+
+        document.getElementById('traceTypeSelect').addEventListener('change', () => drawTraceCanvas());
+        document.getElementById('btnTraceUndo').addEventListener('click', () => {
+          STATE.tracePoints.pop();
+          STATE.selectedPtIndex = STATE.tracePoints.length - 1;
+          updateSelectedWaypointInputs();
+          drawTraceCanvas();
+        });
+        document.getElementById('btnTraceDeleteSelectedPt').addEventListener('click', () => {
+          if (STATE.selectedPtIndex >= 0 && STATE.selectedPtIndex < STATE.tracePoints.length) {
+            STATE.tracePoints.splice(STATE.selectedPtIndex, 1);
+            STATE.selectedPtIndex = Math.min(STATE.selectedPtIndex, STATE.tracePoints.length - 1);
+            updateSelectedWaypointInputs();
+            drawTraceCanvas();
+          }
+        });
+        document.getElementById('btnTraceClear').addEventListener('click', () => {
+          STATE.tracePoints = [];
+          STATE.selectedPtIndex = -1;
+          updateSelectedWaypointInputs();
+          drawTraceCanvas();
+        });
+        document.getElementById('btnNewTraceMode').addEventListener('click', () => resetTraceEditor(true));
+        document.getElementById('btnCancelEdit').addEventListener('click', () => resetTraceEditor(true));
+
+        document.getElementById('btnSaveTrace').addEventListener('click', () => {
+          const wall = getWall();
+          if (STATE.tracePoints.length < 2) {
+            return showToast('Place at least 2 waypoints to form a wiring/pipe', 'bg-amber-400');
+          }
+          const label = document.getElementById('traceLabelInput').value.trim() || `Custom ${UTILITY_META[document.getElementById('traceTypeSelect').value].name}`;
+          const type = document.getElementById('traceTypeSelect').value;
+          const depthCm = Math.max(1, Math.min(wall.thicknessCm - 1, parseFloat(document.getElementById('traceDepthInput').value) || 4.0));
+          const diameterMm = Math.max(10, Math.min(100, parseInt(document.getElementById('traceDiamInput').value, 10) || 25));
+          const points = STATE.tracePoints.map(p => ({ x: p.x, y: p.y }));
+
+          if (STATE.editingConduitId) {
+            const existing = wall.conduits.find(c => c.id === STATE.editingConduitId);
+            if (existing) {
+              existing.label = label;
+              existing.type = type;
+              existing.depthCm = depthCm;
+              existing.diameterMm = diameterMm;
+              existing.points = points;
+              showToast(`Updated "${label}" across 3D, Drill & AR!`, 'bg-emerald-400');
+            }
+          } else {
+            wall.conduits.push({
+              id: 'custom-' + Date.now(),
+              label, type, depthCm, diameterMm, points
+            });
+            showToast(`Added "${label}" to ${wall.name}!`, 'bg-emerald-400');
+          }
+
+          resetTraceEditor(false);
+          syncAllViews();
+          drawTraceCanvas();
+        });
+
+        // AR Live View Controls
+        document.querySelectorAll('.armode-btn').forEach(b => {
+          b.addEventListener('click', () => { STATE.arMode = b.dataset.armode; updateArModeUI(); });
+        });
+        document.getElementById('arFloorFilter').addEventListener('change', () => buildAr3DContent());
+        document.getElementById('arScaleSlider').addEventListener('input', e => {
+          if (arGroup) arGroup.scale.setScalar(parseInt(e.target.value, 10) / 100);
+        });
+        document.getElementById('arOpacitySlider').addEventListener('input', () => {
+          if (STATE.arMode !== 'wall') buildAr3DContent();
+        });
+
+        document.getElementById('arCanvas2D').addEventListener('pointerdown', e => {
+          if (STATE.arMode !== 'wall') return;
+          const c2d = document.getElementById('arCanvas2D');
+          const wall = getWall();
+          const rect = c2d.getBoundingClientRect();
+          const tf = getWallTransform(c2d, wall, 46);
+          const wx = tf.toWallX(e.clientX - rect.left);
+          const wy = tf.toWallY(e.clientY - rect.top);
+          if (wx >= 0 && wx <= wall.widthCm && wy >= 0 && wy <= wall.heightCm) {
+            STATE.arTestPt = { x: wx, y: wy };
+          }
+        });
+
+        document.getElementById('btnToggleCamera').addEventListener('click', async () => {
+          const video = document.getElementById('arVideo');
+          const btn = document.getElementById('btnToggleCamera');
+          if (STATE.cameraActive) {
+            if (STATE.cameraStream) STATE.cameraStream.getTracks().forEach(t => t.stop());
+            STATE.cameraActive = false;
+            video.classList.add('hidden');
+            btn.textContent = 'Enable Live Camera';
+            showToast('Switched to Simulated Room Camera', 'bg-sky-400');
+            return;
+          }
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            STATE.cameraStream = stream;
+            video.srcObject = stream;
+            video.classList.remove('hidden');
+            STATE.cameraActive = true;
+            btn.textContent = 'Disable Camera';
+            showToast('Live camera feed active!', 'bg-emerald-400');
+          } catch (err) {
+            showToast('Camera unavailable in preview — using Simulated Room Camera', 'bg-amber-400');
+          }
+        });
+
+        // Dashboard JSON Export
+        document.getElementById('btnExportReport').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ project: 'Indiranagar 2BHK — Ground Floor Home', rooms: ROOMS, surfaces: WALLS }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'WallSight-GroundFloorHome.json'; a.click();
+          URL.revokeObjectURL(url);
+          showToast('Ground Floor Home JSON Report downloaded!', 'bg-emerald-400');
+        });
+
+        // Window Resize
+        window.addEventListener('resize', () => {
+          resizeThree();
+          resizeDrillCanvas();
+          if (STATE.activeView === 'drill') drawDrillView();
+          resizeTraceCanvas();
+          if (STATE.activeView === 'trace') drawTraceCanvas();
+          resizeArViews();
+        });
+      }
+
+      // Boot App cleanly on window load
+      window.addEventListener('load', () => {
+        populateGlobalSelectors();
+        bindEvents();
+        initThree();
+        animateAR();
+        switchView('dashboard');
+      });
+    })();
+  </script>
+</body>
+</html>
