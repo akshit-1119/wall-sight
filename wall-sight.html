@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WallSight v3 — Actual Wall Photo Drill Checker &amp; Calibration</title>
+  <title>WallSight v2 — Full Apartment 3D &amp; Both-Sides Drill Checker</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #f8fafc; }
     canvas { display: block; touch-action: none; }
@@ -14,125 +16,211 @@
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
   <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 font-black flex items-center justify-center text-sm">W3</div>
+      <div class="w-8 h-8 rounded-lg bg-indigo-500 text-white font-black flex items-center justify-center text-sm">W2</div>
       <div>
-        <div class="font-bold text-sm text-white">WallSight <span class="text-emerald-400 font-mono text-xs">v3.0</span></div>
-        <div class="text-[11px] text-slate-400">Drill-Safe Checker on Actual Wall Photos • Custom Photo Upload &amp; Calibration • Multi-Hole Pinning</div>
+        <div class="font-bold text-sm text-white">WallSight <span class="text-indigo-400 font-mono text-xs">v2.0</span></div>
+        <div class="text-[11px] text-slate-400">Full 4-Room 2BHK • Both-Sides Drill Checker • 3-Mode Building AR</div>
       </div>
     </div>
-    <select id="wallSel" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+    <div class="flex items-center gap-2 flex-wrap">
+      <select id="roomSel" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"></select>
+      <select id="wallSel" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white max-w-[200px]"></select>
+      <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+        <button data-v="twin3d" class="vbtn px-2.5 py-1 rounded font-semibold">3D Twin</button>
+        <button data-v="drill" class="vbtn px-2.5 py-1 rounded font-semibold">Both-Sides Drill</button>
+        <button data-v="ar" class="vbtn px-2.5 py-1 rounded font-semibold">3-Mode AR</button>
+      </div>
+    </div>
   </header>
 
-  <main class="flex-1 p-4 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4">
-    <!-- Left: Photo Drill Canvas -->
-    <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col">
-      <!-- 3 Wall View Modes + Both Sides -->
-      <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-        <div class="flex gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
-          <button data-m="photo" class="mbtn px-2.5 py-1 rounded-lg font-semibold">Actual Wall Photo</button>
-          <button data-m="chased" class="mbtn px-2.5 py-1 rounded-lg font-semibold">Pre-Closure Brick</button>
-          <button data-m="schematic" class="mbtn px-2.5 py-1 rounded-lg font-semibold">Schematic Map</button>
+  <main class="flex-1 p-4 max-w-7xl w-full mx-auto">
+    <!-- 3D TWIN (APARTMENT / ROOM / WALL) -->
+    <section id="view-twin3d" class="vsec grid grid-cols-1 lg:grid-cols-12 gap-4 h-[580px]">
+      <div class="lg:col-span-9 relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div id="threeBox" class="w-full h-full"></div>
+        <div class="absolute top-3 left-3 flex gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700 text-xs">
+          <button data-h="apartment" class="hbtn px-2.5 py-1 rounded-lg font-semibold">Full Apartment</button>
+          <button data-h="room" class="hbtn px-2.5 py-1 rounded-lg font-semibold">Room-Wise</button>
+          <button data-h="wall" class="hbtn px-2.5 py-1 rounded-lg font-semibold">Wall-Wise</button>
         </div>
-        <div class="flex gap-1.5 text-xs">
-          <button id="btnFront" class="px-3 py-1.5 rounded-lg font-semibold">Front Face</button>
-          <button id="btnBack" class="px-3 py-1.5 rounded-lg font-semibold">Back Face</button>
+        <div class="absolute bottom-3 left-3 right-3 flex justify-between items-center bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs">
+          <span id="ctxBadge" class="text-sky-300 font-semibold">Full 4-Room 2BHK Apartment</span>
+          <div class="flex items-center gap-2">
+            <span>Plaster</span>
+            <input type="range" id="xraySlider" min="10" max="90" value="30" class="w-24" />
+          </div>
         </div>
       </div>
+      <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col">
+        <div class="text-xs font-bold uppercase text-slate-400 mb-2">Visible Conduits (8 Walls)</div>
+        <div id="list3D" class="flex-1 overflow-y-auto space-y-1.5 text-xs"></div>
+      </div>
+    </section>
 
-      <!-- X-Ray, Multi-Pin, Custom Photo Upload -->
-      <div class="flex flex-wrap justify-between items-center gap-2 mb-3 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-        <div class="flex items-center gap-2">
-          <span class="text-slate-400">X-Ray</span>
-          <input type="range" id="xray" min="0" max="100" value="75" class="w-24" />
-          <span id="xrayVal" class="font-mono text-sky-400 w-8">75%</span>
+    <!-- BOTH-SIDES DRILL CHECKER + CROSS SECTION -->
+    <section id="view-drill" class="vsec hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <div id="faceLabel" class="text-xs font-semibold text-sky-300"></div>
+          <div class="flex gap-1.5 text-xs">
+            <button id="btnFront" class="px-3 py-1.5 rounded-lg font-semibold">Front / Inside Face</button>
+            <button id="btnBack" class="px-3 py-1.5 rounded-lg font-semibold">Back / Outside Face</button>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 cursor-pointer">
-            <input type="checkbox" id="chkPin" /> <span>Pin Holes</span>
-          </label>
-          <button id="btnClrPins" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Clear Pins</button>
-          <label class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 font-semibold cursor-pointer">
-            Upload Wall Photo
-            <input type="file" id="filePhoto" accept="image/*" class="hidden" />
-          </label>
-          <button id="btnResetPhoto" class="hidden px-2 py-1 rounded-lg bg-red-500/20 text-red-300">Reset</button>
+        <div id="drillWrap" class="w-full h-[430px] bg-slate-950 rounded-xl border border-slate-800 cursor-crosshair overflow-hidden">
+          <canvas id="drillCanvas" class="w-full h-full"></canvas>
         </div>
       </div>
+      <div class="lg:col-span-4 space-y-4">
+        <div id="drillVerdict" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs text-slate-300">
+          Tap the wall map to evaluate clearance from Front or Back face.
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
+          <div class="flex justify-between font-semibold">
+            <span class="text-slate-400 uppercase">Drill Bit Depth</span>
+            <span id="depthTxt" class="text-sky-400 font-mono">5.0 cm</span>
+          </div>
+          <input type="range" id="depthSlider" min="1" max="12" step="0.5" value="5" class="w-full" />
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs font-bold uppercase text-slate-400 mb-2">Wall Cross-Section Depth View</div>
+          <canvas id="csCanvas" class="w-full h-32 bg-slate-950 rounded-xl border border-slate-800"></canvas>
+        </div>
+      </div>
+    </section>
 
-      <!-- Photo Alignment Calibration Bar -->
-      <div id="calibBar" class="hidden flex-wrap items-center gap-3 mb-3 px-3 py-2 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-xs">
-        <span class="font-semibold text-indigo-300">Photo Calibration:</span>
-        <label class="flex items-center gap-1">Off X <input type="range" id="offX" min="-150" max="150" value="0" class="w-20" /></label>
-        <label class="flex items-center gap-1">Off Y <input type="range" id="offY" min="-150" max="150" value="0" class="w-20" /></label>
-        <label class="flex items-center gap-1">Scale % <input type="range" id="scaleP" min="60" max="150" value="100" class="w-20" /></label>
-      </div>
-
-      <div id="wrap" class="relative w-full h-[440px] bg-slate-950 rounded-xl border border-slate-800 cursor-crosshair overflow-hidden">
-        <canvas id="cv" class="w-full h-full"></canvas>
-        <div id="faceBadge" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-[11px] font-semibold text-sky-300 pointer-events-none"></div>
-      </div>
-    </div>
-
-    <!-- Right: Verdict, Depth Presets, Cross-Section -->
-    <div class="lg:col-span-4 space-y-4">
-      <div id="verdict" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs text-slate-300">
-        Tap anywhere on the actual wall photo to test drill safety from Front or Back face.
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
-        <div class="flex justify-between font-bold">
-          <span class="text-slate-400 uppercase">Drill Bit Depth</span>
-          <span id="dVal" class="font-mono text-sky-400">5.0 cm</span>
+    <!-- 3-MODE AR (WALL, ROOM, G+4 BUILDING) -->
+    <section id="view-ar" class="vsec hidden relative h-[560px] bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
+      <canvas id="ar2D" class="absolute inset-0 w-full h-full"></canvas>
+      <div id="ar3DBox" class="absolute inset-0 w-full h-full hidden"></div>
+      <div class="absolute top-3 left-3 right-3 z-10 flex justify-between items-center">
+        <div class="flex gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700 text-xs">
+          <button data-am="wall" class="abtn px-2.5 py-1 rounded-lg font-semibold">Wall AR</button>
+          <button data-am="room" class="abtn px-2.5 py-1 rounded-lg font-semibold">Room AR</button>
+          <button data-am="building" class="abtn px-2.5 py-1 rounded-lg font-semibold">Full Building AR (G+4)</button>
         </div>
-        <input type="range" id="dSlider" min="1" max="12" step="0.5" value="5" class="w-full" />
-        <div class="grid grid-cols-3 gap-1.5">
-          <button data-d="3.5" class="dpre py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">3.5 cm Plug</button>
-          <button data-d="5" class="dpre py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 font-semibold">5.0 cm Anchor</button>
-          <button data-d="8" class="dpre py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">8.0 cm Bolt</button>
-        </div>
+        <span class="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">AprilTag Locked</span>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div class="text-xs font-bold uppercase text-slate-400 mb-2">Wall Cross-Section Depth View</div>
-        <canvas id="cs" class="w-full h-32 bg-slate-950 rounded-xl border border-slate-800"></canvas>
-      </div>
-    </div>
+    </section>
   </main>
 
   <script>
     (function () {
       'use strict';
-      const META = { power: '#EF4444', lighting: '#FACC15', data: '#22D3EE', plumbing: '#3B82F6', ac: '#C084FC' };
+      const META = {
+        power: { hex: '#EF4444', c: 0xef4444 },
+        lighting: { hex: '#FACC15', c: 0xfacc15 },
+        data: { hex: '#22D3EE', c: 0x22d3ee },
+        plumbing: { hex: '#3B82F6', c: 0x3b82f6 },
+        ac: { hex: '#C084FC', c: 0xc084fc }
+      };
+      const ROOMS = [
+        { id: 'living', name: 'Living Room', cx: -200, cz: -140, w: 500, d: 360, c: 0x1e293b },
+        { id: 'kitchen', name: 'Kitchen', cx: 250, cz: -140, w: 400, d: 360, c: 0x172554 },
+        { id: 'bedroom', name: 'Master Bedroom', cx: -175, cz: 180, w: 550, d: 280, c: 0x1e1b4b },
+        { id: 'bathroom', name: 'Bathroom', cx: 275, cz: 180, w: 350, d: 280, c: 0x164e63 }
+      ];
       const WALLS = [
-        {
-          id: 'w1', name: 'Living — TV, MCB & AC Wall', front: 'Living Room', back: 'Exterior North', widthCm: 500, heightCm: 300, thicknessCm: 23,
-          fixtures: [
-            { label: 'MCB DB', x: 25, y: 185, w: 32, h: 24, type: 'mcb' },
-            { label: '65" TV', x: 185, y: 125, w: 145, h: 85, type: 'tv' },
-            { label: 'Split AC', x: 355, y: 235, w: 98, h: 30, type: 'ac' },
-            { label: 'Switchboard', x: 55, y: 118, w: 26, h: 16, type: 'sw' }
-          ],
-          conduits: [
-            { label: 'Main MCB Incoming', type: 'power', depthCm: 4.5, points: [{ x: 41, y: 15 }, { x: 41, y: 265 }, { x: 404, y: 265 }, { x: 404, y: 250 }] },
-            { label: 'TV Fiber + HDMI', type: 'data', depthCm: 4.8, points: [{ x: 260, y: 168 }, { x: 260, y: 85 }, { x: 130, y: 85 }] },
-            { label: 'AC Drain Copper', type: 'ac', depthCm: 6.5, points: [{ x: 448, y: 240 }, { x: 448, y: 135 }] }
-          ]
-        },
-        {
-          id: 'w2', name: 'Living / Kitchen Shared Wall', front: 'Living Room', back: 'Kitchen', widthCm: 360, heightCm: 300, thicknessCm: 15,
-          fixtures: [
-            { label: 'Archway', x: 18, y: 0, w: 110, h: 215, type: 'door' },
-            { label: 'Dining Switch', x: 155, y: 122, w: 22, h: 14, type: 'sw' },
-            { label: 'Fridge 16A (Back)', x: 280, y: 58, w: 18, h: 14, type: 'sw' }
-          ],
-          conduits: [
-            { label: 'Dining Light (Front)', type: 'lighting', depthCm: 3.5, points: [{ x: 166, y: 295 }, { x: 166, y: 129 }, { x: 225, y: 129 }] },
-            { label: 'Kitchen Fridge 16A (Near Back)', type: 'power', depthCm: 11.2, points: [{ x: 289, y: 295 }, { x: 289, y: 65 }] }
-          ]
-        }
+        { id: 'w1', name: 'Living — North TV/AC Wall', rooms: ['living'], front: 'Living Room', back: 'Exterior North', wx: -200, wz: -320, rotY: 0, widthCm: 500, heightCm: 300, thicknessCm: 23, conduits: [
+          { label: 'Main MCB Feeder', type: 'power', depthCm: 4.5, points: [{ x: 40, y: 20 }, { x: 40, y: 250 }, { x: 400, y: 250 }] },
+          { label: 'TV Fiber + HDMI', type: 'data', depthCm: 4.0, points: [{ x: 250, y: 165 }, { x: 250, y: 80 }, { x: 120, y: 80 }] },
+          { label: 'AC Drain Line', type: 'ac', depthCm: 6.5, points: [{ x: 440, y: 240 }, { x: 440, y: 130 }] }
+        ]},
+        { id: 'w2', name: 'Living / Kitchen Shared Wall', rooms: ['living', 'kitchen'], front: 'Living Room', back: 'Kitchen', wx: 50, wz: -140, rotY: -Math.PI / 2, widthCm: 360, heightCm: 300, thicknessCm: 15, conduits: [
+          { label: 'Dining Light (Front)', type: 'lighting', depthCm: 3.5, points: [{ x: 160, y: 295 }, { x: 160, y: 130 }] },
+          { label: 'Kitchen Fridge 16A (Near Back)', type: 'power', depthCm: 11.2, points: [{ x: 280, y: 295 }, { x: 280, y: 65 }] }
+        ]},
+        { id: 'w3', name: 'Kitchen — Sink & Chimney Wall', rooms: ['kitchen'], front: 'Kitchen', back: 'Utility Duct', wx: 250, wz: -320, rotY: 0, widthCm: 400, heightCm: 300, thicknessCm: 23, conduits: [
+          { label: 'Chimney 16A', type: 'power', depthCm: 3.8, points: [{ x: 155, y: 295 }, { x: 155, y: 120 }, { x: 60, y: 120 }] },
+          { label: 'Cold Water Pipe', type: 'plumbing', depthCm: 5.5, points: [{ x: 380, y: 295 }, { x: 380, y: 100 }, { x: 260, y: 100 }] }
+        ]},
+        { id: 'w4', name: 'Living / Bedroom Shared Wall', rooms: ['living', 'bedroom'], front: 'Living Room', back: 'Master Bedroom', wx: -200, wz: 40, rotY: Math.PI, widthCm: 500, heightCm: 300, thicknessCm: 15, conduits: [
+          { label: 'Hallway Switch (Front)', type: 'lighting', depthCm: 3.5, points: [{ x: 160, y: 295 }, { x: 160, y: 125 }] },
+          { label: 'Wardrobe LED (Near Back)', type: 'lighting', depthCm: 11.5, points: [{ x: 270, y: 295 }, { x: 270, y: 140 }] }
+        ]},
+        { id: 'w5', name: 'Master Bedroom — South AC Wall', rooms: ['bedroom'], front: 'Master Bedroom', back: 'South Facade', wx: -175, wz: 320, rotY: Math.PI, widthCm: 550, heightCm: 300, thicknessCm: 23, conduits: [
+          { label: 'Master AC 20A', type: 'power', depthCm: 4.0, points: [{ x: 520, y: 295 }, { x: 520, y: 260 }, { x: 310, y: 260 }] },
+          { label: 'Bedside 6A Ring', type: 'power', depthCm: 3.5, points: [{ x: 210, y: 295 }, { x: 210, y: 80 }, { x: 410, y: 80 }] }
+        ]},
+        { id: 'w6', name: 'Bedroom / Bathroom Shared Wall', rooms: ['bedroom', 'bathroom'], front: 'Master Bedroom', back: 'Bathroom', wx: 100, wz: 180, rotY: -Math.PI / 2, widthCm: 280, heightCm: 300, thicknessCm: 15, conduits: [
+          { label: 'Geyser Switch (Front)', type: 'power', depthCm: 3.5, points: [{ x: 140, y: 295 }, { x: 140, y: 135 }] },
+          { label: 'Basin Water (Near Back)', type: 'plumbing', depthCm: 10.5, points: [{ x: 260, y: 75 }, { x: 190, y: 75 }] }
+        ]},
+        { id: 'w7', name: 'Bathroom — Shower & Geyser Wall', rooms: ['bathroom'], front: 'Bathroom', back: 'Plumbing Shaft', wx: 450, wz: 180, rotY: -Math.PI / 2, widthCm: 280, heightCm: 300, thicknessCm: 23, conduits: [
+          { label: 'Overhead Cold Riser', type: 'plumbing', depthCm: 5.5, points: [{ x: 225, y: 295 }, { x: 225, y: 115 }, { x: 110, y: 115 }, { x: 110, y: 215 }] },
+          { label: 'Geyser 16A', type: 'power', depthCm: 3.8, points: [{ x: 165, y: 295 }, { x: 165, y: 225 }] }
+        ]},
+        { id: 'w8', name: 'Kitchen / Bathroom Shared Wall', rooms: ['kitchen', 'bathroom'], front: 'Kitchen', back: 'Bathroom', wx: 275, wz: 40, rotY: Math.PI, widthCm: 350, heightCm: 300, thicknessCm: 15, conduits: [
+          { label: 'Washing Machine 16A (Back)', type: 'power', depthCm: 11.2, points: [{ x: 120, y: 295 }, { x: 120, y: 100 }] }
+        ]}
       ];
 
-      const ST = { wall: 'w1', mode: 'photo', side: 'front', depth: 5.0, pt: null, pins: [], photos: {} };
+      const ST = { v: 'twin3d', room: 'living', wall: 'w1', h: 'apartment', side: 'front', depth: 5.0, pt: null, arMode: 'wall' };
+      const getR = () => ROOMS.find(r => r.id === ST.room);
       const getW = () => WALLS.find(w => w.id === ST.wall);
 
+      let sc, cam, ren, ctrl, grp, arSc, arCam, arRen, arCtrl, arGrp;
+      function buildWallMesh(w, op) {
+        const g = new THREE.Group(), W = w.widthCm / 100, H = w.heightCm / 100, T = w.thicknessCm / 100;
+        const m = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: op, depthWrite: false });
+        const b = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), m); b.position.y = H / 2; g.add(b);
+        w.conduits.forEach(c => {
+          const z = T / 2 - c.depthCm / 100;
+          const pts = c.points.map(p => new THREE.Vector3(-W / 2 + p.x / 100, p.y / 100, z));
+          const cm = new THREE.MeshStandardMaterial({ color: META[c.type].c, emissive: META[c.type].c, emissiveIntensity: 0.35 });
+          for (let i = 0; i < pts.length - 1; i++) {
+            const d = pts[i].distanceTo(pts[i + 1]);
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, d, 8), cm);
+            cyl.position.copy(pts[i]).add(pts[i + 1]).multiplyScalar(0.5);
+            cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pts[i + 1].clone().sub(pts[i]).normalize());
+            g.add(cyl);
+          }
+        });
+        return g;
+      }
+
+      function initThree() {
+        const box = document.getElementById('threeBox');
+        sc = new THREE.Scene(); sc.background = new THREE.Color(0x020617);
+        cam = new THREE.PerspectiveCamera(45, (box.clientWidth || 640) / (box.clientHeight || 480), 0.1, 100);
+        cam.position.set(8.5, 7, 9.5);
+        ren = new THREE.WebGLRenderer({ antialias: true }); ren.setSize(box.clientWidth || 640, box.clientHeight || 480);
+        box.appendChild(ren.domElement);
+        ctrl = new THREE.OrbitControls(cam, ren.domElement); ctrl.target.set(0, 1.4, 0);
+        sc.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const dl = new THREE.DirectionalLight(0xe0f2fe, 0.8); dl.position.set(8, 12, 10); sc.add(dl);
+        grp = new THREE.Group(); sc.add(grp);
+        (function anim() { requestAnimationFrame(anim); if (ST.v === 'twin3d') { ctrl.update(); ren.render(sc, cam); } if (ST.v === 'ar' && ST.arMode !== 'wall' && arRen) { arCtrl.update(); arRen.render(arSc, arCam); } })();
+      }
+
+      function rebuild3D() {
+        while (grp.children.length) grp.remove(grp.children[0]);
+        const op = parseInt(document.getElementById('xraySlider').value, 10) / 100;
+        document.querySelectorAll('.hbtn').forEach(b => b.className = 'hbtn px-2.5 py-1 rounded-lg font-semibold ' + (b.dataset.h === ST.h ? 'bg-sky-500 text-slate-950' : 'text-slate-300'));
+        let vis = [];
+        if (ST.h === 'apartment') {
+          vis = WALLS;
+          ROOMS.forEach(r => { const f = new THREE.Mesh(new THREE.BoxGeometry(r.w / 100, 0.08, r.d / 100), new THREE.MeshStandardMaterial({ color: r.c })); f.position.set(r.cx / 100, -0.04, r.cz / 100); grp.add(f); });
+          vis.forEach(w => { const wg = buildWallMesh(w, op); wg.position.set(w.wx / 100, 0, w.wz / 100); wg.rotation.y = w.rotY; grp.add(wg); });
+          document.getElementById('ctxBadge').textContent = 'Full 4-Room 2BHK Apartment (8 Walls)';
+        } else if (ST.h === 'room') {
+          const r = getR(); vis = WALLS.filter(w => w.rooms.includes(r.id));
+          const f = new THREE.Mesh(new THREE.BoxGeometry(r.w / 100, 0.08, r.d / 100), new THREE.MeshStandardMaterial({ color: r.c })); f.position.y = -0.04; grp.add(f);
+          vis.forEach(w => { const wg = buildWallMesh(w, op); wg.position.set((w.wx - r.cx) / 100, 0, (w.wz - r.cz) / 100); wg.rotation.y = w.rotY; grp.add(wg); });
+          document.getElementById('ctxBadge').textContent = `Room-Wise: ${r.name}`;
+        } else {
+          const w = getW(); vis = [w]; grp.add(buildWallMesh(w, op));
+          document.getElementById('ctxBadge').textContent = `Wall-Wise: ${w.name} (${w.front} ↔ ${w.back})`;
+        }
+        document.getElementById('list3D').innerHTML = vis.flatMap(w => w.conduits.map(c => `
+          <div class="p-2 rounded-lg bg-slate-950 border border-slate-800 flex justify-between">
+            <span class="truncate"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${META[c.type].hex}"></span>${c.label}</span>
+            <span class="font-mono text-slate-400 ml-1">${c.depthCm}cm</span>
+          </div>
+        `)).join('');
+      }
+
+      // Both-sides drill math
       function getTf(c, w) {
         const dpr = window.devicePixelRatio || 1, cw = c.width / dpr, ch = c.height / dpr;
         const sc = Math.min((cw - 40) / w.widthCm, (ch - 40) / w.heightCm), dw = w.widthCm * sc, dh = w.heightCm * sc;
@@ -146,158 +234,150 @@
         return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
       }
 
-      function evalDrill(w, dx, dy) {
-        const isB = ST.side === 'back', fx = isB ? (w.widthCm - dx) : dx;
-        let best = null;
-        w.conduits.forEach(c => {
-          let m = Infinity;
-          for (let i = 0; i < c.points.length - 1; i++) m = Math.min(m, distSeg(fx, dy, c.points[i].x, c.points[i].y, c.points[i + 1].x, c.points[i + 1].y));
-          const dS = isB ? (w.thicknessCm - c.depthCm) : c.depthCm;
-          const gap = dS - ST.depth;
-          const sc = gap <= 2.5 ? m : m + gap * 2;
-          if (!best || sc < best.sc) best = { c, m, dS, gap, sc };
-        });
-        const status = (best && best.m <= 5 && best.gap <= 2) ? 'DANGER' : (best && best.m <= 9 && best.gap <= 4) ? 'CAUTION' : 'SAFE';
-        const col = status === 'DANGER' ? '#EF4444' : status === 'CAUTION' ? '#F59E0B' : '#10B981';
-        return { status, col, best };
-      }
-
-      function drawPhotoWall(ctx, tf, w, isB) {
-        const g = ctx.createLinearGradient(tf.ox, tf.oy, tf.ox, tf.oy + tf.dh);
-        g.addColorStop(0, isB ? '#CBD5E1' : '#EAE5DC'); g.addColorStop(1, isB ? '#94A3B8' : '#C8C0B2');
-        ctx.fillStyle = g; ctx.fillRect(tf.ox, tf.oy, tf.dw, tf.dh);
-        ctx.fillStyle = '#78716C'; ctx.fillRect(tf.ox, tf.oy + tf.dh - 8, tf.dw, 8);
-        w.fixtures.forEach(fx => {
-          const x = tf.x(isB ? (w.widthCm - fx.x - fx.w) : fx.x), y = tf.y(fx.y + fx.h), fw = fx.w * tf.sc, fh = fx.h * tf.sc;
-          ctx.fillStyle = fx.type === 'tv' ? '#0F172A' : fx.type === 'ac' ? '#F8FAFC' : fx.type === 'door' ? '#78350F' : '#FFFFFF';
-          ctx.fillRect(x, y, fw, fh); ctx.strokeStyle = '#475569'; ctx.strokeRect(x, y, fw, fh);
-          ctx.fillStyle = '#1E293B'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(fx.label, x + 2, y - 3);
-        });
-        // AprilTag
-        ctx.fillStyle = '#fff'; ctx.fillRect(tf.ox + 10, tf.oy + tf.dh - 28, 18, 18);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(tf.ox + 12, tf.oy + tf.dh - 26, 14, 14);
-      }
-
-      function draw() {
-        const c = document.getElementById('cv'), w = getW(), isB = ST.side === 'back', tf = getTf(c, w), ctx = c.getContext('2d');
-        const op = parseInt(document.getElementById('xray').value, 10) / 100;
-        document.querySelectorAll('.mbtn').forEach(b => b.className = 'mbtn px-2.5 py-1 rounded-lg font-semibold ' + (b.dataset.m === ST.mode ? 'bg-sky-500 text-slate-950' : 'text-slate-300'));
+      function drawDrill() {
+        const c = document.getElementById('drillCanvas'), w = getW(), isB = ST.side === 'back';
+        const ctx = c.getContext('2d'), tf = getTf(c, w);
         document.getElementById('btnFront').className = 'px-3 py-1.5 rounded-lg font-semibold ' + (!isB ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300');
         document.getElementById('btnBack').className = 'px-3 py-1.5 rounded-lg font-semibold ' + (isB ? 'bg-purple-500 text-white' : 'bg-slate-800 text-slate-300');
-        document.getElementById('faceBadge').textContent = `${isB ? 'BACK' : 'FRONT'}: ${isB ? w.back : w.front}`;
-
-        const pKey = `${w.id}_${ST.side}`, custom = ST.photos[pKey];
-        document.getElementById('calibBar').classList.toggle('hidden', !custom);
-        document.getElementById('calibBar').classList.toggle('flex', !!custom);
-        document.getElementById('btnResetPhoto').classList.toggle('hidden', !custom);
+        document.getElementById('faceLabel').textContent = `${isB ? 'BACK (Mirrored)' : 'FRONT'}: ${isB ? w.back : w.front} • ${w.thicknessCm} cm thick`;
 
         ctx.clearRect(0, 0, tf.cw, tf.ch);
-        ctx.save(); ctx.beginPath(); ctx.rect(tf.ox, tf.oy, tf.dw, tf.dh); ctx.clip();
-        if (custom && ST.mode === 'photo') {
-          const s = custom.sc / 100, dw = tf.dw * s, dh = tf.dh * s;
-          ctx.drawImage(custom.img, tf.ox + (tf.dw - dw) / 2 + custom.ox, tf.oy + (tf.dh - dh) / 2 + custom.oy, dw, dh);
-        } else if (ST.mode === 'photo') {
-          drawPhotoWall(ctx, tf, w, isB);
-        } else if (ST.mode === 'chased') {
-          ctx.fillStyle = '#5c3328'; ctx.fillRect(tf.ox, tf.oy, tf.dw, tf.dh);
-          ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-          for (let y = tf.oy; y < tf.oy + tf.dh; y += 14) { ctx.beginPath(); ctx.moveTo(tf.ox, y); ctx.lineTo(tf.ox + tf.dw, y); ctx.stroke(); }
-        } else {
-          ctx.fillStyle = '#0f172a'; ctx.fillRect(tf.ox, tf.oy, tf.dw, tf.dh);
-        }
-        ctx.restore();
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(tf.ox, tf.oy, tf.dw, tf.dh);
         ctx.strokeStyle = isB ? '#a855f7' : '#38bdf8'; ctx.strokeRect(tf.ox, tf.oy, tf.dw, tf.dh);
 
-        ctx.save(); ctx.globalAlpha = op;
         w.conduits.forEach(cond => {
           const dHere = isB ? (w.thicknessCm - cond.depthCm) : cond.depthCm;
           ctx.beginPath();
-          cond.points.forEach((p, i) => { const px = isB ? (w.widthCm - p.x) : p.x; i ? ctx.lineTo(tf.x(px), tf.y(p.y)) : ctx.moveTo(tf.x(px), tf.y(p.y)); });
-          ctx.strokeStyle = 'rgba(245,158,11,0.35)'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.stroke();
-          ctx.save(); if (dHere > w.thicknessCm / 2) ctx.setLineDash([6, 5]);
-          ctx.strokeStyle = META[cond.type]; ctx.lineWidth = 3.5; ctx.stroke(); ctx.restore();
+          cond.points.forEach((p, i) => {
+            const px = isB ? (w.widthCm - p.x) : p.x;
+            i ? ctx.lineTo(tf.x(px), tf.y(p.y)) : ctx.moveTo(tf.x(px), tf.y(p.y));
+          });
+          ctx.save();
+          if (dHere > w.thicknessCm / 2) ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = META[cond.type].hex; ctx.lineWidth = 3.5; ctx.stroke();
+          ctx.restore();
         });
-        ctx.restore();
-
-        ST.pins.filter(p => p.side === ST.side).forEach((p, idx) => {
-          ctx.beginPath(); ctx.arc(tf.x(p.x), tf.y(p.y), 8, 0, Math.PI * 2); ctx.fillStyle = p.res.col; ctx.fill();
-          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(String(idx + 1), tf.x(p.x), tf.y(p.y));
-        });
-        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
         let res = null;
         if (ST.pt) {
-          res = evalDrill(w, ST.pt.x, ST.pt.y);
-          ctx.beginPath(); ctx.arc(tf.x(ST.pt.x), tf.y(ST.pt.y), 14, 0, Math.PI * 2); ctx.strokeStyle = res.col; ctx.lineWidth = 3; ctx.stroke();
-          document.getElementById('verdict').innerHTML = `
-            <div class="font-extrabold text-sm" style="color:${res.col}">${res.status}</div>
-            <div class="mt-1 text-slate-200">Nearest: <b>${res.best.c.label}</b> (${res.best.m.toFixed(1)} cm away)</div>
-            <div class="mt-1 text-slate-400">Depth (${ST.side}): <b>${res.best.dS.toFixed(1)} cm</b> vs Bit <b>${ST.depth.toFixed(1)} cm</b></div>
+          const frontX = isB ? (w.widthCm - ST.pt.x) : ST.pt.x;
+          let best = null;
+          w.conduits.forEach(cond => {
+            let min2D = Infinity;
+            for (let i = 0; i < cond.points.length - 1; i++) min2D = Math.min(min2D, distSeg(frontX, ST.pt.y, cond.points[i].x, cond.points[i].y, cond.points[i + 1].x, cond.points[i + 1].y));
+            const dSide = isB ? (w.thicknessCm - cond.depthCm) : cond.depthCm;
+            const gap = dSide - ST.depth;
+            const score = gap <= 2.5 ? min2D : min2D + gap * 2;
+            if (!best || score < best.score) best = { cond, min2D, dSide, gap, score };
+          });
+          const status = (best && best.min2D <= 5 && best.gap <= 2) ? 'DANGER' : (best && best.min2D <= 9 && best.gap <= 4) ? 'CAUTION' : 'SAFE';
+          const col = status === 'DANGER' ? '#EF4444' : status === 'CAUTION' ? '#F59E0B' : '#10B981';
+          res = { status, col, best };
+          ctx.beginPath(); ctx.arc(tf.x(ST.pt.x), tf.y(ST.pt.y), 12, 0, Math.PI * 2); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+          document.getElementById('drillVerdict').innerHTML = `
+            <div class="font-extrabold text-sm" style="color:${col}">${status}</div>
+            <div class="mt-1 text-slate-200">Nearest: <b>${best.cond.label}</b> (${best.min2D.toFixed(1)} cm lateral)</div>
+            <div class="mt-1 text-slate-400">Depth from ${ST.side}: <b>${best.dSide.toFixed(1)} cm</b> vs Drill <b>${ST.depth.toFixed(1)} cm</b></div>
           `;
         }
-        drawCS(w, res);
+        drawCrossSection(w, res);
       }
 
-      function drawCS(w, res) {
-        const c = document.getElementById('cs'), dpr = window.devicePixelRatio || 1, cw = c.width / dpr, ch = c.height / dpr, ctx = c.getContext('2d');
+      function drawCrossSection(w, res) {
+        const c = document.getElementById('csCanvas'), dpr = window.devicePixelRatio || 1;
+        const cw = c.width / dpr, ch = c.height / dpr, ctx = c.getContext('2d');
         ctx.clearRect(0, 0, cw, ch);
         const px = 24, py = 20, sw = cw - 48, sh = ch - 40;
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(px, py, sw, sh); ctx.strokeStyle = '#475569'; ctx.strokeRect(px, py, sw, sh);
-        w.conduits.forEach(cond => { ctx.beginPath(); ctx.arc(px + (cond.depthCm / w.thicknessCm) * sw, py + sh / 2, 4.5, 0, Math.PI * 2); ctx.fillStyle = META[cond.type]; ctx.fill(); });
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(px, py, sw, sh);
+        ctx.strokeStyle = '#475569'; ctx.strokeRect(px, py, sw, sh);
+        w.conduits.forEach(cond => {
+          ctx.beginPath(); ctx.arc(px + (cond.depthCm / w.thicknessCm) * sw, py + sh / 2, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = META[cond.type].hex; ctx.fill();
+        });
         if (res) {
           const len = Math.min(1, ST.depth / w.thicknessCm) * sw;
           const sx = ST.side === 'back' ? px + sw : px, ex = ST.side === 'back' ? px + sw - len : px + len;
-          ctx.strokeStyle = res.col; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, py + sh / 2); ctx.lineTo(ex, py + sh / 2); ctx.stroke();
+          ctx.strokeStyle = res.col; ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(sx, py + sh / 2); ctx.lineTo(ex, py + sh / 2); ctx.stroke();
         }
       }
 
-      function resizeAll() {
-        const dpr = window.devicePixelRatio || 1;
-        [['cv', 'wrap'], ['cs', 'cs']].forEach(([id, wid]) => {
-          const c = document.getElementById(id), w = document.getElementById(wid);
-          c.width = w.clientWidth * dpr; c.height = w.clientHeight * dpr;
-          c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
-        });
-        draw();
+      // 3-Mode AR (including G+4 Building)
+      function buildArMode() {
+        document.querySelectorAll('.abtn').forEach(b => b.className = 'abtn px-2.5 py-1 rounded-lg font-semibold ' + (b.dataset.am === ST.arMode ? 'bg-sky-500 text-slate-950' : 'text-slate-300'));
+        const is3 = ST.arMode !== 'wall';
+        document.getElementById('ar3DBox').classList.toggle('hidden', !is3);
+        if (!is3) {
+          const c = document.getElementById('ar2D'), w = getW(), tf = getTf(c, w), ctx = c.getContext('2d');
+          ctx.clearRect(0, 0, tf.cw, tf.ch);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(tf.ox, tf.oy, tf.dw, tf.dh);
+          w.conduits.forEach(cond => { ctx.beginPath(); cond.points.forEach((p, i) => i ? ctx.lineTo(tf.x(p.x), tf.y(p.y)) : ctx.moveTo(tf.x(p.x), tf.y(p.y))); ctx.strokeStyle = META[cond.type].hex; ctx.lineWidth = 4; ctx.stroke(); });
+          return;
+        }
+        if (!arRen) {
+          const box = document.getElementById('ar3DBox');
+          arSc = new THREE.Scene(); arSc.background = new THREE.Color(0x020617);
+          arCam = new THREE.PerspectiveCamera(48, (box.clientWidth || 640) / (box.clientHeight || 480), 0.1, 120);
+          arRen = new THREE.WebGLRenderer({ antialias: true }); arRen.setSize(box.clientWidth || 640, box.clientHeight || 480);
+          box.appendChild(arRen.domElement);
+          arCtrl = new THREE.OrbitControls(arCam, arRen.domElement);
+          arSc.add(new THREE.AmbientLight(0xffffff, 0.8));
+          arGrp = new THREE.Group(); arSc.add(arGrp);
+        }
+        while (arGrp.children.length) arGrp.remove(arGrp.children[0]);
+        if (ST.arMode === 'room') {
+          const r = getR();
+          WALLS.filter(w => w.rooms.includes(r.id)).forEach(w => { const wg = buildWallMesh(w, 0.3); wg.position.set((w.wx - r.cx) / 100, 0, (w.wz - r.cz) / 100); wg.rotation.y = w.rotY; arGrp.add(wg); });
+          arCam.position.set(5, 4, 5.5); arCtrl.target.set(0, 1.4, 0);
+        } else {
+          // G+4 Residential Building (empty lower floors 0..3, Apt 4B on floor 4)
+          for (let fl = 0; fl < 4; fl++) {
+            const shell = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(9.4, 3, 6.8)), new THREE.LineBasicMaterial({ color: 0x334155 }));
+            shell.position.y = fl * 3 + 1.5; arGrp.add(shell);
+          }
+          WALLS.forEach(w => { const wg = buildWallMesh(w, 0.25); wg.position.set(w.wx / 100, 12, w.wz / 100); wg.rotation.y = w.rotY; arGrp.add(wg); });
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.3, 14), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+          tank.position.set(3.2, 15.7, 1.5); arGrp.add(tank);
+          arCam.position.set(16, 14, 18); arCtrl.target.set(0, 8, 0);
+        }
+        arCtrl.update();
+      }
+
+      function resizeC(id, wrapId) {
+        const c = document.getElementById(id), w = document.getElementById(wrapId);
+        if (!c || !w || !w.clientWidth) return;
+        const dpr = window.devicePixelRatio || 1; c.width = w.clientWidth * dpr; c.height = w.clientHeight * dpr;
+        c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function switchV(v) {
+        ST.v = v;
+        document.querySelectorAll('.vsec').forEach(s => s.classList.add('hidden'));
+        document.getElementById('view-' + v).classList.remove('hidden');
+        document.querySelectorAll('.vbtn').forEach(b => b.className = 'vbtn px-2.5 py-1 rounded font-semibold ' + (b.dataset.v === v ? 'bg-sky-500 text-slate-950' : 'text-slate-300'));
+        if (v === 'twin3d') setTimeout(() => { const b = document.getElementById('threeBox'); ren.setSize(b.clientWidth, b.clientHeight); cam.aspect = b.clientWidth / b.clientHeight; cam.updateProjectionMatrix(); rebuild3D(); }, 20);
+        if (v === 'drill') setTimeout(() => { resizeC('drillCanvas', 'drillWrap'); resizeC('csCanvas', 'csCanvas'); drawDrill(); }, 20);
+        if (v === 'ar') setTimeout(() => { resizeC('ar2D', 'view-ar'); buildArMode(); }, 20);
       }
 
       window.addEventListener('load', () => {
-        const sel = document.getElementById('wallSel');
-        sel.innerHTML = WALLS.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-        sel.onchange = e => { ST.wall = e.target.value; ST.pt = null; ST.pins = []; draw(); };
-        document.querySelectorAll('.mbtn').forEach(b => b.onclick = () => { ST.mode = b.dataset.m; draw(); });
-        document.getElementById('btnFront').onclick = () => { ST.side = 'front'; ST.pt = null; draw(); };
-        document.getElementById('btnBack').onclick = () => { ST.side = 'back'; ST.pt = null; draw(); };
-        document.getElementById('xray').oninput = e => { document.getElementById('xrayVal').textContent = e.target.value + '%'; draw(); };
-        document.getElementById('dSlider').oninput = e => { ST.depth = parseFloat(e.target.value); document.getElementById('dVal').textContent = ST.depth.toFixed(1) + ' cm'; draw(); };
-        document.querySelectorAll('.dpre').forEach(b => b.onclick = () => { ST.depth = parseFloat(b.dataset.d); document.getElementById('dSlider').value = ST.depth; document.getElementById('dVal').textContent = ST.depth.toFixed(1) + ' cm'; draw(); });
-        document.getElementById('btnClrPins').onclick = () => { ST.pins = []; draw(); };
-        document.getElementById('cv').onclick = e => {
+        document.getElementById('roomSel').innerHTML = ROOMS.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+        document.getElementById('wallSel').innerHTML = WALLS.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+        document.getElementById('roomSel').onchange = e => { ST.room = e.target.value; rebuild3D(); if (ST.v === 'ar') buildArMode(); };
+        document.getElementById('wallSel').onchange = e => { ST.wall = e.target.value; ST.pt = null; rebuild3D(); if (ST.v === 'drill') drawDrill(); if (ST.v === 'ar') buildArMode(); };
+        document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => switchV(b.dataset.v));
+        document.querySelectorAll('.hbtn').forEach(b => b.onclick = () => { ST.h = b.dataset.h; rebuild3D(); });
+        document.querySelectorAll('.abtn').forEach(b => b.onclick = () => { ST.arMode = b.dataset.am; buildArMode(); });
+        document.getElementById('xraySlider').oninput = () => rebuild3D();
+        document.getElementById('btnFront').onclick = () => { ST.side = 'front'; ST.pt = null; drawDrill(); };
+        document.getElementById('btnBack').onclick = () => { ST.side = 'back'; ST.pt = null; drawDrill(); };
+        document.getElementById('depthSlider').oninput = e => { ST.depth = parseFloat(e.target.value); document.getElementById('depthTxt').textContent = ST.depth.toFixed(1) + ' cm'; drawDrill(); };
+        document.getElementById('drillCanvas').onclick = e => {
           const c = e.target, r = c.getBoundingClientRect(), tf = getTf(c, getW());
           const x = tf.wx(e.clientX - r.left), y = tf.wy(e.clientY - r.top);
-          if (x < 0 || x > getW().widthCm || y < 0 || y > getW().heightCm) return;
-          ST.pt = { x, y };
-          if (document.getElementById('chkPin').checked) ST.pins.push({ x, y, side: ST.side, res: evalDrill(getW(), x, y) });
-          draw();
+          if (x >= 0 && x <= getW().widthCm && y >= 0 && y <= getW().heightCm) { ST.pt = { x, y }; drawDrill(); }
         };
-        document.getElementById('filePhoto').onchange = e => {
-          const f = e.target.files[0]; if (!f) return;
-          const rd = new FileReader();
-          rd.onload = ev => { const img = new Image(); img.onload = () => { ST.photos[`${ST.wall}_${ST.side}`] = { img, ox: 0, oy: 0, sc: 100 }; ST.mode = 'photo'; draw(); }; img.src = ev.target.result; };
-          rd.readAsDataURL(f);
-        };
-        ['offX', 'offY', 'scaleP'].forEach(id => document.getElementById(id).oninput = () => {
-          const p = ST.photos[`${ST.wall}_${ST.side}`]; if (!p) return;
-          p.ox = parseInt(document.getElementById('offX').value, 10);
-          p.oy = parseInt(document.getElementById('offY').value, 10);
-          p.sc = parseInt(document.getElementById('scaleP').value, 10);
-          draw();
-        });
-        document.getElementById('btnResetPhoto').onclick = () => { delete ST.photos[`${ST.wall}_${ST.side}`]; draw(); };
-        window.addEventListener('resize', resizeAll);
-        resizeAll();
+        initThree(); switchV('twin3d');
       });
     })();
   </script>
